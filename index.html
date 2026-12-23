@@ -1,0 +1,1939 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0" />
+  <title>Gerador de Relatório — Diligências e Georreferenciamento</title>
+  <style>
+    :root {
+      --borda: #111827;
+      --cinza: #e5e7eb;
+      --texto: #111827;
+      --doc-font-family: Arial, Helvetica, sans-serif;
+      --doc-font-size: 12pt;
+      --doc-line-height: 1.48;
+      --doc-para-space: 9px;
+      --doc-text-align: justify;
+      --doc-section-space: 12px;
+      --ass-gap-col: 36px;
+      --ass-gap-row: 28px;
+      --ass-margin-top: 38px;
+      --ass-linha-pad: 18px;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: var(--texto); background: #d1d5db; }
+
+    .mobile-tabs {
+      display: none;
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      background: #111827;
+      padding: 6px;
+      gap: 6px;
+    }
+    .mobile-tabs button {
+      flex: 1;
+      padding: 10px 8px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      background: #374151;
+      color: #f9fafb;
+    }
+    .mobile-tabs button.ativo {
+      background: #059669;
+      color: #fff;
+    }
+
+    .app { display: grid; grid-template-columns: 430px 1fr; min-height: 100vh; }
+
+    .painel { background: #fff; border-right: 1px solid #cbd5e1; padding: 14px; overflow-y: auto; max-height: 100vh; position: sticky; top: 0; }
+    .painel h1 { font-size: 15.5px; margin: 0 0 10px; }
+    .painel h2 { font-size: 11.5px; margin: 14px 0 6px; padding-bottom: 4px; border-bottom: 1px solid #e5e7eb; text-transform: uppercase; color: #374151; }
+    label { display: block; font-size: 11.5px; font-weight: 600; margin-top: 7px; }
+    input, textarea, select { width: 100%; padding: 6px 8px; margin-top: 3px; border: 1px solid #9ca3af; border-radius: 4px; font-size: 12px; font-family: inherit; }
+    textarea { min-height: 62px; resize: vertical; }
+    .bloco-card { border: 1px solid #cbd5e1; border-radius: 6px; padding: 9px; margin-top: 9px; background: #f9fafb; }
+    .foto-card { border: 1px solid #e2e8f0; border-radius: 5px; padding: 7px; margin-top: 7px; background: #ffffff; }
+    .foto-card-head { display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; font-weight: 700; color: #1f2937; }
+    .row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    button { cursor: pointer; border: 0; border-radius: 5px; padding: 8px 11px; font-size: 12px; font-weight: 600; }
+    .btn-prim { background: #111827; color: #fff; flex: 1; }
+    .btn-word { background: #1d4ed8; color: #fff; flex: 1; }
+    .btn-imp { background: #0f766e; color: #fff; flex: 1; }
+    .btn-sec { background: #e5e7eb; color: #111827; }
+    .btn-add-foto { background: #dbeafe; color: #1e40af; padding: 5px 9px; font-size: 11px; margin-top: 7px; }
+    .btn-perigo { background: #fee2e2; color: #991b1b; padding: 4px 8px; font-size: 10.5px; }
+    .btn-mini { background: #f3f4f6; color: #374151; padding: 4px 8px; font-size: 11px; margin-top: 4px; border: 1px solid #d1d5db; }
+    .btn-novo { background: #047857; color: #fff; flex: 1; }
+    .btn-pasta { background: #334155; color: #fff; flex: 1; }
+    .pasta-badge {
+      margin-top: 6px; padding: 6px 8px; border-radius: 5px;
+      background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46;
+      font-size: 11px; line-height: 1.35;
+    }
+    .pasta-badge.aviso { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+    .gps-status {
+      margin-top: 4px; font-size: 11px; font-weight: 600; color: #0f766e;
+    }
+    .gps-status.erro { color: #b91c1c; }
+    .foto-acoes { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+    .foto-acoes button, .foto-acoes select {
+      width: auto; margin-top: 0; padding: 4px 6px; font-size: 10.5px;
+    }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65);
+      display: none; align-items: center; justify-content: center; z-index: 9999; padding: 16px;
+    }
+    .modal-backdrop.aberto { display: flex; }
+    .modal-card {
+      width: 100%; max-width: 490px; background: #fff; border-radius: 10px;
+      padding: 18px; box-shadow: 0 20px 45px rgba(0,0,0,0.35); color: #111827;
+    }
+    .modal-card h2 { margin: 0 0 6px; font-size: 16px; }
+    .modal-card p { margin: 0 0 10px; font-size: 12.5px; color: #475569; line-height: 1.45; }
+    .modal-card label { font-size: 12px; margin-top: 8px; }
+    .modal-acoes { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+
+    .rt-toolbar {
+      display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; padding: 4px;
+      background: #e5e7eb; border: 1px solid #9ca3af; border-bottom: 0; border-radius: 4px 4px 0 0;
+    }
+    .rt-toolbar button {
+      background: #fff; color: #111827; border: 1px solid #cbd5e1;
+      padding: 3px 7px; font-size: 11.5px; border-radius: 3px; min-width: 26px;
+    }
+    .rt-toolbar button:hover { background: #f3f4f6; }
+    .rt-toolbar select {
+      width: auto; padding: 2px 5px; margin-top: 0; font-size: 11px;
+      border-radius: 3px; border: 1px solid #cbd5e1; background: #fff; color: #111827; cursor: pointer;
+    }
+    .rt-editor {
+      width: 100%; min-height: 36px; max-height: 200px; overflow-y: auto;
+      padding: 6px 8px; background: #fff; border: 1px solid #9ca3af;
+      border-radius: 0 0 4px 4px; font-size: 12px; line-height: 1.4; outline: none;
+    }
+    .rt-editor.tall { min-height: 82px; }
+    .rt-editor:focus { border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37,99,235,0.15); }
+
+    .preview-wrap { padding: 20px; overflow-y: auto; overflow-x: auto; }
+    .folha-scaler {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+    }
+    .folha {
+      width: 210mm; height: 297mm; background: #fff; margin: 0 auto;
+      padding: 12mm 14mm 0; box-shadow: 0 4px 16px rgba(0,0,0,.18);
+      display: flex; flex-direction: column; justify-content: space-between;
+      page-break-after: always; break-after: page; overflow: hidden;
+      font-family: var(--doc-font-family);
+      transform-origin: top center;
+      flex-shrink: 0;
+    }
+    .folha:last-child { page-break-after: auto; break-after: auto; }
+
+    .cabecalho { text-align: center; border-bottom: 2px solid var(--borda); padding-bottom: 6px; margin-bottom: 10px; }
+    .cabecalho img { width: 100%; max-height: 28mm; object-fit: contain; display: block; margin: 0 auto 4px; }
+    .cabecalho-texto { font-size: 11px; line-height: 1.3; font-weight: 700; }
+
+    .rodape {
+      -webkit-print-color-adjust: exact; print-color-adjust: exact;
+      margin: 10px -14mm 0; width: calc(100% + 28mm); padding-top: 4px;
+      text-align: center; font-family: "Times New Roman", Georgia, serif;
+      font-size: 10.5px; line-height: 1.35; color: #1f2937;
+    }
+    .rodape-texto { padding: 0 14mm 4px; }
+    .faixa-rodape {
+      height: 10px; width: 100%;
+      background: linear-gradient(90deg, #008542 0%, #008542 65%, #f5c400 65%, #f5c400 100%);
+    }
+
+    .conteudo { flex: 1; overflow: hidden; }
+    .titulo-doc { text-align: center; font-size: 13.5px; font-weight: 700; margin: 4px 0 2px; }
+    .subtitulo-doc { text-align: center; font-size: 11.5px; font-weight: 700; margin-bottom: 2px; }
+    .ref-doc { text-align: center; font-size: 11.5px; font-weight: 700; margin-bottom: 10px; }
+
+    .texto-narrativo, .paragrafo {
+      font-family: var(--doc-font-family); font-size: var(--doc-font-size);
+      line-height: var(--doc-line-height); text-align: var(--doc-text-align);
+      margin: 0 0 var(--doc-para-space);
+    }
+    .texto-narrativo { margin-bottom: var(--doc-section-space); }
+    .texto-narrativo p { margin: 0 0 var(--doc-para-space); }
+
+    .grid-fotos-wrap { display: grid; gap: 8px; margin: 8px 0 var(--doc-section-space); }
+    .grid-fotos-wrap.qtd-1 { grid-template-columns: 1fr; }
+    .grid-fotos-wrap.qtd-2 { grid-template-columns: 1fr 1fr; }
+    .grid-fotos-wrap.qtd-3 { grid-template-columns: 1fr 1fr; }
+    .grid-fotos-wrap.qtd-3 .foto-item:nth-child(3) { grid-column: 1 / -1; }
+    .grid-fotos-wrap.qtd-4 { grid-template-columns: 1fr 1fr; }
+    .grid-fotos-wrap.forcar-lado-a-lado { grid-template-columns: 1fr 1fr !important; }
+    .grid-fotos-wrap.forcar-lado-a-lado .foto-item { grid-column: auto !important; }
+    .foto-area.modo-duplo { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; align-items: center; }
+    .foto-area.modo-duplo img { width: 100%; height: 100%; object-fit: contain; }
+
+    .foto-item {
+      border: 1px solid var(--borda); background: #fff;
+      display: flex; flex-direction: column; break-inside: avoid; page-break-inside: avoid;
+    }
+    .foto-area {
+      background: #fafafa; display: flex; align-items: center; justify-content: center;
+      overflow: hidden; min-height: 48mm; max-height: 74mm; padding: 4px;
+    }
+    .grid-fotos-wrap.qtd-1 .foto-area { min-height: 64mm; max-height: 88mm; }
+    .foto-area img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .foto-placeholder { font-size: 11px; color: #6b7280; padding: 14px; text-align: center; }
+
+    .qr-wrap { display: flex; justify-content: center; padding: 6px 0; border-top: 1px solid #e5e7eb; background: #fff; }
+    .qr-wrap img, .qr-wrap svg { width: 26mm; height: 26mm; border: 1.5px solid var(--borda); padding: 2px; background: #fff; }
+    .grid-fotos-wrap.qtd-1 .qr-wrap img, .grid-fotos-wrap.qtd-1 .qr-wrap svg { width: 30mm; height: 30mm; }
+
+    .legenda-midia {
+      border-top: 1px solid var(--borda); background: #f3f4f6; padding: 5px 7px;
+      font-size: 10.5pt; font-weight: 700; text-align: center; line-height: 1.3;
+    }
+
+    .fecho {
+      margin-top: 14px; font-family: var(--doc-font-family); font-size: var(--doc-font-size);
+      line-height: var(--doc-line-height); text-align: var(--doc-text-align);
+    }
+    .data-doc { margin-top: 20px; font-size: var(--doc-font-size); text-align: center; }
+    .assinaturas {
+      display: grid; grid-template-columns: 1fr 1fr;
+      column-gap: var(--ass-gap-col); row-gap: var(--ass-gap-row);
+      margin-top: var(--ass-margin-top); text-align: center; font-size: 11pt;
+    }
+    .linha-ass { border-top: 1px solid var(--borda); padding-top: var(--ass-linha-pad); line-height: 1.38; }
+
+    .dica-impressao {
+      margin-top: 8px; font-size: 11px; color: #4b5563; background: #f3f4f6;
+      border: 1px solid #d1d5db; border-radius: 4px; padding: 6px 8px; line-height: 1.35;
+    }
+    .import-status { font-size: 11px; margin-top: 5px; color: #0f766e; font-weight: 600; line-height: 1.35; }
+
+    @media (max-width: 900px) {
+      .mobile-tabs { display: flex; }
+      .app { display: block; min-height: calc(100vh - 52px); }
+      .painel { position: static; max-height: none; border-right: 0; padding: 12px; }
+      .preview-wrap { padding: 10px 6px 28px; overflow-y: visible; }
+      .app.modo-editar .preview-wrap { display: none; }
+      .app.modo-previa .painel { display: none; }
+      .folha-scaler { gap: 12px; }
+    }
+
+    @media print {
+      @page { size: A4 portrait; margin: 0mm !important; }
+      html, body {
+        width: 210mm !important; margin: 0 !important; padding: 0 !important;
+        background: #fff !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important;
+      }
+      .mobile-tabs { display: none !important; }
+      .app { display: block !important; width: 210mm !important; }
+      .painel { display: none !important; }
+      .preview-wrap { display: block !important; padding: 0 !important; margin: 0 !important; width: 210mm !important; overflow: visible !important; }
+      .folha-scaler { display: block !important; gap: 0 !important; }
+      .folha {
+        width: 210mm !important; height: 297mm !important; margin: 0 !important;
+        box-shadow: none !important; transform: none !important;
+        page-break-after: always !important; break-after: page !important; overflow: hidden !important;
+      }
+      .folha:last-child { page-break-after: auto !important; break-after: auto !important; }
+      .foto-item.vazio { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="mobile-tabs">
+  <button id="tabEditar" type="button" class="ativo" onclick="setMobileTab('editar')">Editar Relatório</button>
+  <button id="tabPrevia" type="button" onclick="setMobileTab('previa')">Ver Páginas (<span id="qtdPaginasBadge">1</span>)</button>
+</div>
+
+<div class="app modo-editar" id="appRoot">
+  <aside class="painel">
+    <h1>Gerador de Relatório</h1>
+
+    <div class="row" style="margin-top:0;">
+      <button class="btn-novo" type="button" onclick="abrirModalNovoRelatorio()">+ Novo Relatório</button>
+      <button class="btn-pasta" type="button" onclick="escolherPastaTrabalho(false)">Pasta do Trabalho</button>
+    </div>
+    <div id="statusPastaTrabalho" class="pasta-badge aviso">Pasta: não selecionada. Ao vincular, o relatório e as fotos são gravados lá automaticamente.</div>
+
+    <h2>Importar e Salvar Rascunho</h2>
+    <div class="row" style="margin-top:4px;">
+      <button class="btn-imp" type="button" onclick="document.getElementById('inputImportar').click()">Importar (.doc / .odt / .html)</button>
+      <input id="inputImportar" type="file" accept=".doc,.docx,.odt,.html,.htm,.txt" style="display:none;" onchange="importarRelatorio(this)" />
+    </div>
+    <div class="row" style="margin-top:6px;">
+      <button class="btn-word" type="button" onclick="salvarRascunho()">Salvar Edição Atual</button>
+      <button class="btn-sec" type="button" style="flex:1;" onclick="carregarRascunho()">Continuar Edição</button>
+    </div>
+    <div id="importStatus" class="import-status"></div>
+
+    <h2>Formatação Geral da Página</h2>
+    <div class="grid-2">
+      <div>
+        <label>Fonte do texto</label>
+        <select id="cfgFonte" onchange="aplicarFormatacao()">
+          <option value="Arial, Helvetica, sans-serif" selected>Arial</option>
+          <option value="'Times New Roman', Georgia, serif">Times New Roman</option>
+          <option value="Calibri, Arial, sans-serif">Calibri</option>
+          <option value="Verdana, Arial, sans-serif">Verdana</option>
+        </select>
+      </div>
+      <div>
+        <label>Tamanho da fonte (<span id="cfgFontSizeVal">12</span>pt)</label>
+        <input type="range" id="cfgFontSize" min="9" max="15" step="0.5" value="12" oninput="aplicarFormatacao()" />
+      </div>
+    </div>
+    <div class="grid-2">
+      <div>
+        <label>Espaçamento linhas (<span id="cfgLineHeightVal">1.48</span>)</label>
+        <input type="range" id="cfgLineHeight" min="1.0" max="2.2" step="0.05" value="1.48" oninput="aplicarFormatacao()" />
+      </div>
+      <div>
+        <label>Espaço parágrafos (<span id="cfgParaSpaceVal">9</span>px)</label>
+        <input type="range" id="cfgParaSpace" min="0" max="24" step="1" value="9" oninput="aplicarFormatacao()" />
+      </div>
+    </div>
+    <label>Espaçamento entre seções e grades de fotos (<span id="cfgSectionSpaceVal">12</span>px)</label>
+    <input type="range" id="cfgSectionSpace" min="0" max="40" step="1" value="12" oninput="aplicarFormatacao()" />
+    <label style="margin-top:8px;color:#0f766e;">
+      <input type="checkbox" id="quebraAuto" style="width:auto;" onchange="renderPreview()" />
+      Quebra de página automática (quando texto ou foto não couber na folha)
+    </label>
+    <label>Alinhamento padrão dos textos</label>
+    <select id="cfgAlign" onchange="aplicarFormatacao()">
+      <option value="justify" selected>Justificado</option>
+      <option value="left">Alinhado à esquerda</option>
+      <option value="center">Centralizado</option>
+      <option value="right">Alinhado à direita</option>
+    </select>
+
+    <h2>Cabeçalho e Rodapé</h2>
+    <label>Brasões / Logos (opcional)</label>
+    <input type="file" accept="image/*" onchange="salvarImagem('logoCabecalho', this)" />
+    <label>Altura das logos (<span id="alturaLogoVal">22</span>mm)</label>
+    <input type="range" id="alturaLogo" min="12" max="45" value="22" oninput="atualizarAlturaLogo(this.value)" />
+    <label>Imagem do Rodapé (opcional)</label>
+    <input type="file" accept="image/*" onchange="salvarImagem('faixaRodape', this)" />
+    <label>Altura da imagem do rodapé (<span id="alturaFaixaVal">24</span>mm)</label>
+    <input type="range" id="alturaFaixa" min="4" max="45" value="24" oninput="atualizarAlturaFaixa(this.value)" />
+    <button class="btn-mini" type="button" onclick="limparImagens()">Limpar imagens salvas</button>
+
+    <label>Departamento</label>
+    <div class="rt-toolbar" data-for="deptoEditor"></div>
+    <div id="deptoEditor" class="rt-editor" contenteditable="true" oninput="renderPreview()">Departamento de Repressão ao Crime Organizado - DRCO</div>
+
+    <label>Delegacia</label>
+    <div class="rt-toolbar" data-for="delegaciaEditor"></div>
+    <div id="delegaciaEditor" class="rt-editor" contenteditable="true" oninput="renderPreview()">Delegacia de Repressão às Ações Criminosas</div>
+
+    <label>Rodapé</label>
+    <div class="rt-toolbar" data-for="rodapeEditor"></div>
+    <div id="rodapeEditor" class="rt-editor" contenteditable="true" oninput="renderPreview()">Avenida Deputado Oswaldo Studart, 585, Fátima, CEP: 60.411-260, Fortaleza / CE Telefone: (85) 3101-7591. E-mail: draco@policiacivil.ce.gov.br</div>
+
+    <h2>Identificação</h2>
+    <label>Título</label>
+    <div class="rt-toolbar" data-for="tituloDocEditor"></div>
+    <div id="tituloDocEditor" class="rt-editor" contenteditable="true" oninput="renderPreview()">RELATÓRIO DE MISSÃO POLICIAL N° ___/2026</div>
+
+    <label>Subtítulo</label>
+    <div class="rt-toolbar" data-for="subtituloDocEditor"></div>
+    <div id="subtituloDocEditor" class="rt-editor" contenteditable="true" oninput="renderPreview()">DILIGÊNCIAS PARA CUMPRIMENTO DE ORDEM DE MISSÃO Nº ___/2026</div>
+
+    <label>Objetivo</label>
+    <div class="rt-toolbar" data-for="objetivoEditor"></div>
+    <div id="objetivoEditor" class="rt-editor" contenteditable="true" oninput="renderPreview()"></div>
+    <button class="btn-perigo" type="button" style="margin-top:8px;width:100%;padding:6px;" onclick="limparAPartirDoObjetivo()">Limpar a partir do Objetivo</button>
+
+    <label>Cidade / Data</label>
+    <div class="rt-toolbar" data-for="dataDocEditor"></div>
+    <div id="dataDocEditor" class="rt-editor" contenteditable="true" oninput="renderPreview()">Fortaleza/CE, </div>
+
+    <h2>Seções Narrativas e Fotos</h2>
+    <div id="listaSecoesForm"></div>
+    <div class="row">
+      <button class="btn-sec" type="button" onclick="addSecao()">+ Adicionar Seção</button>
+    </div>
+
+    <h2>Encerramento e Equipe</h2>
+    <label style="margin-top:4px;font-weight:600;color:#1e40af;">
+      <input type="checkbox" id="quebraAntesEncerramento" style="width:auto;" onchange="renderPreview()" />
+      Quebrar página antes do encerramento e assinaturas
+    </label>
+    <label style="margin-top:4px;font-weight:600;color:#0f766e;">
+      <input type="checkbox" id="quebraAntesAssinaturas" style="width:auto;" onchange="renderPreview()" />
+      Quebrar página somente antes das assinaturas
+    </label>
+    <label>Texto de encerramento</label>
+    <div class="rt-toolbar" data-for="fechoEditor"></div>
+    <div id="fechoEditor" class="rt-editor tall" contenteditable="true" oninput="renderPreview()"></div>
+
+    <div class="bloco-card" style="margin-top:6px;">
+      <strong>Espaço para Assinatura (Gov.br / Digital)</strong>
+      <div class="grid-2">
+        <div>
+          <label>Espaço acima da linha (<span id="assTopVal">38</span>px)</label>
+          <input type="range" id="assTop" min="16" max="90" step="2" value="38" oninput="aplicarEspacoAssinaturas()" />
+        </div>
+        <div>
+          <label>Espaço abaixo da linha (<span id="assPadVal">18</span>px)</label>
+          <input type="range" id="assPad" min="5" max="70" step="2" value="18" oninput="aplicarEspacoAssinaturas()" />
+        </div>
+      </div>
+      <div class="grid-2">
+        <div>
+          <label>Entre linhas/blocos (<span id="assRowVal">28</span>px)</label>
+          <input type="range" id="assRow" min="12" max="90" step="2" value="28" oninput="aplicarEspacoAssinaturas()" />
+        </div>
+        <div>
+          <label>Entre colunas (<span id="assColVal">36</span>px)</label>
+          <input type="range" id="assCol" min="16" max="90" step="2" value="36" oninput="aplicarEspacoAssinaturas()" />
+        </div>
+      </div>
+    </div>
+    <div id="listaEquipeForm"></div>
+    <div class="row">
+      <button class="btn-sec" type="button" onclick="addMembro()">+ Adicionar Assinatura</button>
+    </div>
+
+    <h2>Exportar / Imprimir</h2>
+    <div class="row">
+      <button class="btn-prim" type="button" onclick="window.print()">Salvar / Imprimir PDF</button>
+    </div>
+    <div class="row">
+      <button class="btn-word" type="button" onclick="exportarWord()">Baixar Word (.doc)</button>
+      <button class="btn-sec" type="button" style="flex:1;" onclick="exportarOdt()">Baixar ODT (.odt)</button>
+    </div>
+    <div class="row">
+      <button class="btn-pasta" type="button" onclick="salvarNaPastaOuBaixar('html')">Salvar Pacote (.html)</button>
+      <button class="btn-novo" type="button" onclick="salvarNaPastaOuBaixar('doc')">Salvar na Pasta (.doc)</button>
+    </div>
+    <div class="dica-impressao">
+      <strong>Pasta do Trabalho:</strong> quando vinculada (no Chrome/Edge), cada clique em <b>Salvar Edição Atual</b> e cada foto adicionada já são gravados dentro dela.<br/>
+      <strong>No celular:</strong> use a aba <b>Ver Páginas</b> no topo para conferir todas as folhas ajustadas à tela.<br/>
+      <strong>Para PDF idêntico:</strong> Margens <b>Nenhuma</b>, Escala <b>100%</b> e marque <b>Gráficos de plano de fundo</b>.
+    </div>
+  </aside>
+
+  <main class="preview-wrap">
+    <div class="folha-scaler" id="paginas"></div>
+  </main>
+</div>
+
+<div id="modalNovoRelatorio" class="modal-backdrop" aria-hidden="true">
+  <div class="modal-card">
+    <h2>Novo Relatório — Pasta do Trabalho</h2>
+    <p>Defina o número/identificação do relatório e escolha (ou crie) a pasta onde o relatório e as fotos serão salvos.</p>
+    <label>Número / Identificação do Relatório (ex.: 84-2026)</label>
+    <input id="novoNumRelatorio" placeholder="Ex.: 84-2026" />
+    <label>Subpasta a criar dentro da pasta escolhida</label>
+    <input id="novoSubpastaSugerida" placeholder="Ex.: Relatorio_84-2026" />
+    <div class="row" style="margin-top:10px;">
+      <button class="btn-pasta" type="button" onclick="escolherPastaTrabalho(true)">Escolher / Criar Pasta Agora</button>
+    </div>
+    <div id="modalPastaStatus" class="pasta-badge aviso" style="margin-top:8px;">Nenhuma pasta vinculada ainda.</div>
+    <div class="modal-acoes">
+      <button class="btn-novo" type="button" onclick="confirmarNovoRelatorio()">Iniciar Novo Relatório</button>
+      <button class="btn-sec" type="button" onclick="fecharModalNovo()">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const secoes = [
+  {
+    textoHtml: "",
+    quebraAntes: false,
+    quebraDepois: false,
+    somenteTexto: false,
+    forcarLadoALado: false,
+    fotos: [
+      { src: "", legenda: "", coords: "", quebraAntes: false, quebraDepois: false }
+    ]
+  }
+];
+
+const equipe = [
+  { nome: "ROGERIO RAMOS DE OLIVEIRA", cargo: "Oficial Investigador de Polícia", matricula: "Matrícula 300.230-1-3", espacoExtra: 0 },
+  { nome: "ARTHUR HENRIQUE MOTA OLIVEIRA", cargo: "Oficial Investigador de Polícia", matricula: "Matrícula 300.166-0-2", espacoExtra: 0 },
+  { nome: "FRANCISCO BRENO SOUZA PAIVA", cargo: "Oficial Investigador de Polícia", matricula: "Matrícula 300.220-2-5", espacoExtra: 0 },
+  { nome: "THIAGO YURI GOMES TAKAHASHI", cargo: "Oficial Investigador de Polícia", matricula: "Matrícula 300.188-6-9", espacoExtra: 0 }
+];
+
+/* ===== Gerador QR Code offline (GF(256) Reed-Solomon, V4-L, Byte mode) ===== */
+const OfflineQR = (() => {
+  const EXP = new Uint8Array(512);
+  const LOG = new Uint8Array(256);
+  let x = 1;
+  for (let i = 0; i < 255; i++) {
+    EXP[i] = x;
+    LOG[x] = i;
+    x <<= 1;
+    if (x & 0x100) x ^= 0x11d;
+  }
+  for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+
+  function gfMul(a, b) {
+    return (a === 0 || b === 0) ? 0 : EXP[LOG[a] + LOG[b]];
+  }
+  function rsGenerator(symCount) {
+    let poly = [1];
+    for (let i = 0; i < symCount; i++) {
+      const next = new Array(poly.length + 1).fill(0);
+      const factor = EXP[i];
+      for (let j = 0; j < poly.length; j++) {
+        next[j] ^= poly[j];
+        next[j + 1] ^= gfMul(poly[j], factor);
+      }
+      poly = next;
+    }
+    return poly.slice(1);
+  }
+  function rsEncode(data, ecCount) {
+    const gen = rsGenerator(ecCount);
+    const msg = data.slice().concat(new Array(ecCount).fill(0));
+    for (let i = 0; i < data.length; i++) {
+      const coef = msg[i];
+      if (coef !== 0) {
+        for (let j = 0; j < ecCount; j++) msg[i + 1 + j] ^= gfMul(coef, gen[j]);
+      }
+    }
+    return msg.slice(data.length);
+  }
+  function buildMatrix(text) {
+    const bytes = new TextEncoder().encode(text);
+    if (bytes.length === 0 || bytes.length > 90) return null;
+    const bits = [];
+    const pushBits = (val, len) => { for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1); };
+    pushBits(0b0100, 4);
+    pushBits(bytes.length, 8);
+    for (const b of bytes) pushBits(b, 8);
+    const totalDataBits = 100 * 8;
+    const rem = Math.min(4, totalDataBits - bits.length);
+    if (rem > 0) pushBits(0, rem);
+    while (bits.length % 8 !== 0) bits.push(0);
+    const dataBytes = [];
+    for (let i = 0; i < bits.length; i += 8) {
+      let v = 0;
+      for (let j = 0; j < 8; j++) v = (v << 1) | bits[i + j];
+      dataBytes.push(v);
+    }
+    const padBytes = [0xec, 0x11];
+    let p = 0;
+    while (dataBytes.length < 100) { dataBytes.push(padBytes[p % 2]); p++; }
+    const b1 = dataBytes.slice(0, 50), b2 = dataBytes.slice(50, 100);
+    const ec1 = rsEncode(b1, 10), ec2 = rsEncode(b2, 10);
+    const cw = [];
+    for (let i = 0; i < 50; i++) { cw.push(b1[i]); cw.push(b2[i]); }
+    for (let i = 0; i < 10; i++) { cw.push(ec1[i]); cw.push(ec2[i]); }
+    const size = 33;
+    const grid = Array.from({ length: size }, () => Array(size).fill(null));
+    const reserved = Array.from({ length: size }, () => Array(size).fill(false));
+    const placeFinder = (r0, c0) => {
+      for (let r = -1; r <= 7; r++) {
+        for (let c = -1; c <= 7; c++) {
+          const rr = r0 + r, cc = c0 + c;
+          if (rr < 0 || cc < 0 || rr >= size || cc >= size) continue;
+          const on = r >= 0 && r <= 6 && c >= 0 && c <= 6 &&
+            (r === 0 || r === 6 || c === 0 || c === 6 || (r >= 2 && r <= 4 && c >= 2 && c <= 4));
+          grid[rr][cc] = on ? 1 : 0;
+          reserved[rr][cc] = true;
+        }
+      }
+    };
+    placeFinder(0, 0); placeFinder(0, size - 7); placeFinder(size - 7, 0);
+    for (let i = 8; i < size - 8; i++) {
+      const val = (i % 2 === 0) ? 1 : 0;
+      grid[6][i] = val; reserved[6][i] = true;
+      grid[i][6] = val; reserved[i][6] = true;
+    }
+    grid[24][8] = 1; reserved[24][8] = true;
+    for (let i = 0; i < 9; i++) { reserved[8][i] = true; reserved[i][8] = true; }
+    for (let i = 0; i < 8; i++) { reserved[8][size - 1 - i] = true; reserved[size - 1 - i][8] = true; }
+    const stream = [];
+    for (const byte of cw) for (let i = 7; i >= 0; i--) stream.push((byte >> i) & 1);
+    let idx = 0, dir = -1;
+    for (let col = size - 1; col > 0; col -= 2) {
+      if (col === 6) col = 5;
+      for (let r = (dir === -1 ? size - 1 : 0); r >= 0 && r < size; r += dir) {
+        for (let dc = 0; dc < 2; dc++) {
+          const c = col - dc;
+          if (reserved[r][c]) continue;
+          const bit = stream[idx++] || 0;
+          const mask = ((r + c) % 2 === 0) ? 1 : 0;
+          grid[r][c] = bit ^ mask;
+        }
+      }
+      dir = -dir;
+    }
+    const fmt = 0x77c4;
+    const fmtBits = [];
+    for (let i = 14; i >= 0; i--) fmtBits.push((fmt >> i) & 1);
+    const coordsA = [[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[8,7],[8,8],[7,8],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8]];
+    coordsA.forEach(([r, c], i) => { grid[r][c] = fmtBits[i]; });
+    const coordsB = [[size-1,8],[size-2,8],[size-3,8],[size-4,8],[size-5,8],[size-6,8],[size-7,8],[8,size-8],[8,size-7],[8,size-6],[8,size-5],[8,size-4],[8,size-3],[8,size-2],[8,size-1]];
+    coordsB.forEach(([r, c], i) => { grid[r][c] = fmtBits[i]; });
+    return { size, grid };
+  }
+  function toSvg(text) {
+    const res = buildMatrix(text);
+    if (!res) return null;
+    const { size, grid } = res;
+    const rects = [];
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        if (grid[r][c] === 1) rects.push(`<rect x="${c + 2}" y="${r + 2}" width="1" height="1"/>`);
+      }
+    }
+    const total = size + 4;
+    return `<svg viewBox="0 0 ${total} ${total}" width="140" height="140" shape-rendering="crispEdges" role="img" aria-label="QR Code"><rect width="${total}" height="${total}" fill="#ffffff"/><g fill="#000000">${rects.join("")}</g></svg>`;
+  }
+  function toDataUrl(text) {
+    const svg = toSvg(text);
+    if (!svg) return "";
+    return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  }
+  return { toSvg, toDataUrl };
+})();
+
+/* ===== Parser EXIF GPS para JPEG (sem dependências) ===== */
+async function extrairGpsExif(file) {
+  if (!file) return null;
+  const ehJpeg = /jpe?g/i.test(file.type) || /\.jpe?g$/i.test(file.name);
+  if (!ehJpeg) return null;
+  try {
+    const buf = await file.arrayBuffer();
+    const view = new DataView(buf);
+    if (view.byteLength < 4 || view.getUint16(0) !== 0xFFD8) return null;
+    let offset = 2;
+    while (offset + 4 < view.byteLength) {
+      const marker = view.getUint16(offset);
+      const size = view.getUint16(offset + 2);
+      if (size < 2 || offset + 2 + size > view.byteLength) break;
+      if (marker === 0xFFE1 && offset + 10 < view.byteLength) {
+        const header = String.fromCharCode(
+          view.getUint8(offset + 4), view.getUint8(offset + 5),
+          view.getUint8(offset + 6), view.getUint8(offset + 7)
+        );
+        if (header === "Exif") {
+          const tiff = offset + 10;
+          const little = view.getUint16(tiff) === 0x4949;
+          const u16 = (p) => view.getUint16(p, little);
+          const u32 = (p) => view.getUint32(p, little);
+          const ifd0 = tiff + u32(tiff + 4);
+          if (ifd0 + 2 > view.byteLength) return null;
+          const entries = u16(ifd0);
+          let gpsOffset = null;
+          for (let i = 0; i < entries; i++) {
+            const e = ifd0 + 2 + i * 12;
+            if (e + 12 > view.byteLength) break;
+            if (u16(e) === 0x8825) { gpsOffset = tiff + u32(e + 8); break; }
+          }
+          if (!gpsOffset || gpsOffset + 2 > view.byteLength) return null;
+          const gpsCount = u16(gpsOffset);
+          let latRef, lonRef, latDms, lonDms;
+          const rat = (ptr) => {
+            if (ptr + 8 > view.byteLength) return 0;
+            return u32(ptr) / (u32(ptr + 4) || 1);
+          };
+          for (let i = 0; i < gpsCount; i++) {
+            const e = gpsOffset + 2 + i * 12;
+            if (e + 12 > view.byteLength) break;
+            const tag = u16(e), count = u32(e + 4), valPtr = tiff + u32(e + 8);
+            if (tag === 1) latRef = String.fromCharCode(view.getUint8(e + 8));
+            if (tag === 3) lonRef = String.fromCharCode(view.getUint8(e + 8));
+            if ((tag === 2 || tag === 4) && count === 3) {
+              const dms = [rat(valPtr), rat(valPtr + 8), rat(valPtr + 16)];
+              if (tag === 2) latDms = dms;
+              if (tag === 4) lonDms = dms;
+            }
+          }
+          if (latRef && lonRef && latDms && lonDms) {
+            const deg = ([d, m, s]) => d + m / 60 + s / 3600;
+            let lat = deg(latDms), lon = deg(lonDms);
+            if (latRef === "S") lat = -lat;
+            if (lonRef === "W") lon = -lon;
+            if (Number.isFinite(lat) && Number.isFinite(lon)) return `${lat.toFixed(6)}, ${lon.toFixed(6)}`;
+          }
+        }
+      }
+      offset += 2 + size;
+    }
+  } catch (_) {}
+  return null;
+}
+
+function obterGpsAoVivo() {
+  return new Promise((resolve, reject) => {
+    if (!window.isSecureContext) return reject(new Error("Contexto não seguro (use https:// ou localhost)"));
+    if (!navigator.geolocation) return reject(new Error("Geolocalização não suportada"));
+    navigator.geolocation.getCurrentPosition(
+      pos => resolve(`${pos.coords.latitude.toFixed(6)}, ${pos.coords.longitude.toFixed(6)}`),
+      err => {
+        const mapa = { 1: "Permissão negada", 2: "Sinal indisponível", 3: "Tempo esgotado" };
+        reject(new Error(mapa[err.code] || err.message || "Falha no GPS"));
+      },
+      { enableHighAccuracy: true, timeout: 9000, maximumAge: 0 }
+    );
+  });
+}
+
+/* ===== Abas e Escala Mobile ===== */
+function setMobileTab(tab) {
+  const root = document.getElementById("appRoot");
+  const bEd = document.getElementById("tabEditar");
+  const bPr = document.getElementById("tabPrevia");
+  if (tab === "previa") {
+    root.classList.remove("modo-editar");
+    root.classList.add("modo-previa");
+    bEd.classList.remove("ativo");
+    bPr.classList.add("ativo");
+    setTimeout(ajustarEscalaFolhasMobile, 40);
+  } else {
+    root.classList.remove("modo-previa");
+    root.classList.add("modo-editar");
+    bPr.classList.remove("ativo");
+    bEd.classList.add("ativo");
+  }
+}
+
+function ajustarEscalaFolhasMobile() {
+  const folhas = Array.from(document.querySelectorAll(".folha"));
+  const badge = document.getElementById("qtdPaginasBadge");
+  if (badge) badge.textContent = String(folhas.length || 1);
+
+  const isMobile = window.innerWidth <= 900;
+  if (!isMobile) {
+    folhas.forEach(f => { f.style.transform = ""; f.style.marginBottom = ""; });
+    return;
+  }
+  const larguraDisp = Math.max(260, window.innerWidth - 16);
+  const a4PxWidth = 793.7;
+  const a4PxHeight = 1122.5;
+  const scale = Math.min(1, larguraDisp / a4PxWidth);
+  const gapExtraNegativo = -(a4PxHeight * (1 - scale));
+  folhas.forEach(f => {
+    f.style.transform = `scale(${scale})`;
+    f.style.marginBottom = `${gapExtraNegativo + 10}px`;
+  });
+}
+window.addEventListener("resize", ajustarEscalaFolhasMobile);
+
+/* ===== Toolbars ===== */
+function toolbarBotoesHtml(editorId) {
+  return `
+    <select title="Fonte do trecho" onchange="fmtFonte('${editorId}', this.value); this.selectedIndex=0;">
+      <option value="">Fonte</option>
+      <option value="Arial, Helvetica, sans-serif">Arial</option>
+      <option value="'Times New Roman', Georgia, serif">Times New Roman</option>
+      <option value="Calibri, Arial, sans-serif">Calibri</option>
+      <option value="Verdana, Arial, sans-serif">Verdana</option>
+    </select>
+    <select title="Tamanho da fonte" onchange="fmtTamanho('${editorId}', this.value); this.selectedIndex=0;">
+      <option value="">Tam.</option>
+      <option value="1">9pt</option>
+      <option value="2">10pt</option>
+      <option value="3">12pt</option>
+      <option value="4">13.5pt</option>
+      <option value="5">16pt</option>
+      <option value="6">18pt</option>
+    </select>
+    <button type="button" title="Negrito" onclick="fmtEditor('${editorId}', 'bold')"><b>N</b></button>
+    <button type="button" title="Itálico" onclick="fmtEditor('${editorId}', 'italic')"><i>I</i></button>
+    <button type="button" title="Sublinhado" onclick="fmtEditor('${editorId}', 'underline')"><u>S</u></button>
+    <button type="button" title="Lista com marcadores" onclick="fmtEditor('${editorId}', 'insertUnorderedList')">•</button>
+    <button type="button" title="Alinhar à esquerda" onclick="fmtEditor('${editorId}', 'justifyLeft')">E</button>
+    <button type="button" title="Centralizar" onclick="fmtEditor('${editorId}', 'justifyCenter')">C</button>
+    <button type="button" title="Justificar" onclick="fmtEditor('${editorId}', 'justifyFull')">J</button>
+    <button type="button" title="Limpar formatação" onclick="fmtEditor('${editorId}', 'removeFormat')">✕</button>
+  `;
+}
+
+function montarToolbarsEstaticas() {
+  document.querySelectorAll(".rt-toolbar[data-for]").forEach(tb => {
+    const id = tb.getAttribute("data-for");
+    tb.innerHTML = toolbarBotoesHtml(id);
+  });
+}
+
+function syncEditorState(id, html) {
+  if (id.startsWith("secEditor_")) secoes[Number(id.split("_")[1])].textoHtml = html;
+  else if (id.startsWith("eqNome_")) equipe[Number(id.split("_")[1])].nome = html;
+  else if (id.startsWith("eqCargo_")) equipe[Number(id.split("_")[1])].cargo = html;
+  else if (id.startsWith("eqMat_")) equipe[Number(id.split("_")[1])].matricula = html;
+}
+
+function fmtFonte(id, fonte) {
+  if (!fonte) return;
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.focus();
+  document.execCommand("fontName", false, fonte);
+  syncEditorState(id, el.innerHTML);
+  renderPreview();
+}
+
+function fmtTamanho(id, sizeNum) {
+  if (!sizeNum) return;
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.focus();
+  document.execCommand("fontSize", false, sizeNum);
+  syncEditorState(id, el.innerHTML);
+  renderPreview();
+}
+
+function edHtml(id) {
+  const el = document.getElementById(id);
+  return el ? el.innerHTML : "";
+}
+
+function aplicarEspacoAssinaturas() {
+  const top = document.getElementById("assTop").value;
+  const pad = document.getElementById("assPad").value;
+  const row = document.getElementById("assRow").value;
+  const col = document.getElementById("assCol").value;
+  document.getElementById("assTopVal").textContent = top;
+  document.getElementById("assPadVal").textContent = pad;
+  document.getElementById("assRowVal").textContent = row;
+  document.getElementById("assColVal").textContent = col;
+  const root = document.documentElement.style;
+  root.setProperty("--ass-margin-top", top + "px");
+  root.setProperty("--ass-linha-pad", pad + "px");
+  root.setProperty("--ass-gap-row", row + "px");
+  root.setProperty("--ass-gap-col", col + "px");
+}
+
+function aplicarFormatacao() {
+  const fonte = document.getElementById("cfgFonte").value;
+  const fontSize = document.getElementById("cfgFontSize").value;
+  const lineHeight = document.getElementById("cfgLineHeight").value;
+  const paraSpace = document.getElementById("cfgParaSpace").value;
+  const sectionSpace = document.getElementById("cfgSectionSpace").value;
+  const align = document.getElementById("cfgAlign").value;
+  document.getElementById("cfgFontSizeVal").textContent = fontSize;
+  document.getElementById("cfgLineHeightVal").textContent = lineHeight;
+  document.getElementById("cfgParaSpaceVal").textContent = paraSpace;
+  document.getElementById("cfgSectionSpaceVal").textContent = sectionSpace;
+  const root = document.documentElement.style;
+  root.setProperty("--doc-font-family", fonte);
+  root.setProperty("--doc-font-size", fontSize + "pt");
+  root.setProperty("--doc-line-height", lineHeight);
+  root.setProperty("--doc-para-space", paraSpace + "px");
+  root.setProperty("--doc-section-space", sectionSpace + "px");
+  root.setProperty("--doc-text-align", align);
+}
+
+function fmtEditor(id, cmd, value = null) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.focus();
+  document.execCommand(cmd, false, value);
+  syncEditorState(id, el.innerHTML);
+  renderPreview();
+}
+
+function onSecaoEditorInput(si, el) {
+  secoes[si].textoHtml = el.innerHTML;
+  renderPreview();
+}
+
+function salvarImagem(chave, input) {
+  const f = input.files && input.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = e => { localStorage.setItem(chave, e.target.result); renderPreview(); };
+  r.readAsDataURL(f);
+}
+function atualizarAlturaLogo(v) { document.getElementById("alturaLogoVal").textContent = v; localStorage.setItem("alturaLogo", v); renderPreview(); }
+function atualizarAlturaFaixa(v) { document.getElementById("alturaFaixaVal").textContent = v; localStorage.setItem("alturaFaixa", v); renderPreview(); }
+function limparImagens() { localStorage.removeItem("logoCabecalho"); localStorage.removeItem("faixaRodape"); renderPreview(); }
+
+function formatCoord(n) { const num = Number(n); return Number.isNaN(num) ? String(n).trim() : num.toFixed(6); }
+function parseCoordsMaps(raw) {
+  if (!raw) return null;
+  const s = String(raw).trim();
+  const at = s.match(/@(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/);
+  if (at) return `https://maps.google.com/?q=${formatCoord(at[1])},${formatCoord(at[2])}`;
+  const q = s.match(/[?&]q=(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/);
+  if (q) return `https://maps.google.com/?q=${formatCoord(q[1])},${formatCoord(q[2])}`;
+  const pair = s.match(/(-?\d+(?:\.\d+)?)[,;\s]+(-?\d+(?:\.\d+)?)/);
+  if (pair && Math.abs(Number(pair[1])) <= 90 && Math.abs(Number(pair[2])) <= 180) {
+    return `https://maps.google.com/?q=${formatCoord(pair[1])},${formatCoord(pair[2])}`;
+  }
+  return /^https?:\/\//i.test(s) ? s : null;
+}
+
+function qrHtmlFromCoords(coords) {
+  const u = parseCoordsMaps(coords);
+  if (!u) return "";
+  const offlineSvg = OfflineQR.toSvg(u);
+  if (offlineSvg) {
+    return `<div class="qr-wrap">${offlineSvg}</div>`;
+  }
+  const onlineSrc = `https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=12&ecc=M&data=${encodeURIComponent(u)}`;
+  return `<div class="qr-wrap"><img src="${onlineSrc}" alt="QR Code" /></div>`;
+}
+
+function qrDataUrlForWord(coords) {
+  const u = parseCoordsMaps(coords);
+  if (!u) return "";
+  const dataUrl = OfflineQR.toDataUrl(u);
+  if (dataUrl) return dataUrl;
+  return `https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=12&ecc=M&data=${encodeURIComponent(u)}`;
+}
+
+function addSecao() {
+  secoes.push({ textoHtml: "", quebraAntes: true, quebraDepois: false, somenteTexto: false, forcarLadoALado: false, fotos: [{ src: "", legenda: "", coords: "", quebraAntes: false, quebraDepois: false }] });
+  renderForm(); renderPreview();
+}
+function remSecao(i) { secoes.splice(i, 1); renderForm(); renderPreview(); }
+
+function addFoto(si) {
+  secoes[si].fotos.push({ src: "", legenda: "", coords: "", quebraAntes: false, quebraDepois: false });
+  renderForm(); renderPreview();
+}
+function remFoto(si, fi) {
+  secoes[si].fotos.splice(fi, 1);
+  renderForm(); renderPreview();
+}
+
+async function resolverCoordsFoto(si, fi, file) {
+  const stEl = document.getElementById(`gpsStatus_${si}_${fi}`);
+  if (stEl) { stEl.textContent = "A obter GPS ao vivo / EXIF..."; stEl.className = "gps-status"; }
+  try {
+    const vivo = await obterGpsAoVivo();
+    secoes[si].fotos[fi].coords = vivo;
+    if (!secoes[si].fotos[fi].legenda) secoes[si].fotos[fi].legenda = `Registro em campo (${vivo})`;
+    renderForm(); renderPreview();
+    const st2 = document.getElementById(`gpsStatus_${si}_${fi}`);
+    if (st2) { st2.textContent = `GPS capturado: ${vivo}`; st2.className = "gps-status"; }
+    return;
+  } catch (errVivo) {
+    const exif = await extrairGpsExif(file);
+    if (exif) {
+      secoes[si].fotos[fi].coords = exif;
+      if (!secoes[si].fotos[fi].legenda) secoes[si].fotos[fi].legenda = `Registro em campo (${exif})`;
+      renderForm(); renderPreview();
+      const st2 = document.getElementById(`gpsStatus_${si}_${fi}`);
+      if (st2) { st2.textContent = `GPS recuperado do EXIF: ${exif}`; st2.className = "gps-status"; }
+      return;
+    }
+    renderForm(); renderPreview();
+    const st2 = document.getElementById(`gpsStatus_${si}_${fi}`);
+    if (st2) {
+      st2.textContent = `Foto salva, mas sem GPS (${errVivo.message}). Cole o alfinete abaixo.`;
+      st2.className = "gps-status erro";
+    }
+  }
+}
+
+function onFotoFile(si, fi, input) {
+  const f = input.files && input.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = async e => {
+    secoes[si].fotos[fi].src = e.target.result;
+    renderPreview();
+    await salvarFotoIndividualNaPasta(si, fi, e.target.result, "A");
+    await resolverCoordsFoto(si, fi, f);
+    await salvarRascunho(true);
+  };
+  r.readAsDataURL(f);
+}
+
+function onFotoFile2(si, fi, input) {
+  const f = input.files && input.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = async e => {
+    secoes[si].fotos[fi].src2 = e.target.result;
+    renderForm();
+    renderPreview();
+    await salvarFotoIndividualNaPasta(si, fi, e.target.result, "B");
+    await salvarRascunho(true);
+  };
+  r.readAsDataURL(f);
+}
+function remFoto2(si, fi) {
+  secoes[si].fotos[fi].src2 = "";
+  renderForm();
+  renderPreview();
+}
+
+function addMembro() { equipe.push({ nome: "", cargo: "Oficial Investigador de Polícia", matricula: "Matrícula:", espacoExtra: 0 }); renderEquipeForm(); renderPreview(); }
+function remMembro(i) { equipe.splice(i, 1); renderEquipeForm(); renderPreview(); }
+
+function cabecalhoHtml() {
+  const logo = localStorage.getItem("logoCabecalho") || "";
+  const altura = localStorage.getItem("alturaLogo") || document.getElementById("alturaLogo").value || "22";
+  return `<div class="cabecalho">
+    ${logo ? `<img src="${logo}" alt="Brasões" style="max-height:${altura}mm;" />` : ""}
+    <div class="cabecalho-texto">${edHtml("deptoEditor")}<br/>${edHtml("delegaciaEditor")}</div>
+  </div>`;
+}
+function rodapeHtml() {
+  const img = localStorage.getItem("faixaRodape") || "";
+  const alt = localStorage.getItem("alturaFaixa") || document.getElementById("alturaFaixa").value || "24";
+  const faixa = img
+    ? `<img src="${img}" alt="Rodapé" style="width:100%;height:${alt}mm;object-fit:fill;display:block;" />`
+    : `<div class="faixa-rodape"></div>`;
+  return `<div class="rodape"><div class="rodape-texto">${edHtml("rodapeEditor")}</div>${faixa}</div>`;
+}
+
+function renderForm() {
+  document.getElementById("listaSecoesForm").innerHTML = secoes.map((s, si) => `
+    <div class="bloco-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong>Seção ${si + 1}</strong>
+        <span class="sec-move-btns" style="display:inline-flex;gap:4px;">
+          <button class="btn-mini" type="button" style="margin-top:0;" onclick="moverSecao(${si}, -1)" ${si === 0 ? "disabled" : ""}>↑</button>
+          <button class="btn-mini" type="button" style="margin-top:0;" onclick="moverSecao(${si}, 1)" ${si === secoes.length - 1 ? "disabled" : ""}>↓</button>
+          ${secoes.length > 1 ? `<button class="btn-perigo" type="button" onclick="remSecao(${si})">Remover seção</button>` : ""}
+        </span>
+      </div>
+      <label>Texto narrativo (selecione trechos para formatar)</label>
+      <div class="rt-toolbar">${toolbarBotoesHtml('secEditor_' + si)}</div>
+      <div id="secEditor_${si}" class="rt-editor tall" contenteditable="true" oninput="onSecaoEditorInput(${si}, this)">${s.textoHtml}</div>
+
+      <label><input type="checkbox" style="width:auto;" ${s.quebraAntes ? "checked" : ""} onchange="secoes[${si}].quebraAntes=this.checked;renderPreview()" /> Quebrar página antes desta seção</label>
+      <label><input type="checkbox" style="width:auto;" ${s.quebraDepois ? "checked" : ""} onchange="secoes[${si}].quebraDepois=this.checked;renderPreview()" /> Quebrar página depois desta seção</label>
+      <label style="color:#b45309;"><input type="checkbox" style="width:auto;" ${s.somenteTexto ? "checked" : ""} onchange="secoes[${si}].somenteTexto=this.checked;renderForm();renderPreview()" /> Somente texto (ocultar imagens e bordas nesta seção)</label>
+      <label style="color:#0f766e;"><input type="checkbox" style="width:auto;" ${s.forcarLadoALado ? "checked" : ""} onchange="secoes[${si}].forcarLadoALado=this.checked;renderPreview()" /> Forçar fotos desta seção lado a lado (2 colunas)</label>
+
+      ${s.somenteTexto ? `<div style="font-size:11px;color:#6b7280;margin:6px 0 4px;padding:6px 8px;background:#fef3c7;border:1px solid #fcd34d;border-radius:4px;">Modo somente texto ativo — nenhuma imagem ou borda será exibida nesta seção.</div>` : s.fotos.map((ft, fi) => {
+        const opcoesSec = secoes.map((_, idx) => idx === si ? "" : `<option value="${idx}">Mover p/ Seção ${idx + 1}</option>`).join("");
+        return `
+        <div class="foto-card">
+          <div class="foto-card-head">
+            <span>Foto ${fi + 1}</span>
+            ${s.fotos.length > 1 ? `<button class="btn-perigo" type="button" onclick="remFoto(${si}, ${fi})">Excluir</button>` : ""}
+          </div>
+          <label>Arquivo da foto</label>
+          <input type="file" accept="image/*" onchange="onFotoFile(${si}, ${fi}, this)" />
+          <label style="margin-top:5px;">Segunda imagem (opcional — unir lado a lado neste quadro)</label>
+          <input type="file" accept="image/*" onchange="onFotoFile2(${si}, ${fi}, this)" />
+          ${ft.src2 ? `<button class="btn-perigo" type="button" style="margin-top:4px;" onclick="remFoto2(${si}, ${fi})">Remover 2ª imagem</button>` : ""}
+          <div class="grid-2" style="margin-top:4px;">
+            <div>
+              <label>Altura / Tamanho (<span id="fotoAltVal_${si}_${fi}">${ft.alturaMm || 68}</span>mm)</label>
+              <input type="range" min="30" max="150" step="2" value="${ft.alturaMm || 68}" oninput="secoes[${si}].fotos[${fi}].alturaMm=Number(this.value);document.getElementById('fotoAltVal_${si}_${fi}').textContent=this.value;renderPreview()" />
+            </div>
+            <div>
+              <label>Orientação (rotação)</label>
+              <select onchange="secoes[${si}].fotos[${fi}].rotacao=Number(this.value);renderPreview()">
+                <option value="0" ${(ft.rotacao || 0) == 0 ? "selected" : ""}>Normal (0°)</option>
+                <option value="90" ${(ft.rotacao || 0) == 90 ? "selected" : ""}>Girar 90° (dir.)</option>
+                <option value="180" ${(ft.rotacao || 0) == 180 ? "selected" : ""}>Girar 180°</option>
+                <option value="270" ${(ft.rotacao || 0) == 270 ? "selected" : ""}>Girar 270° (esq.)</option>
+              </select>
+            </div>
+          </div>
+          <label>Enquadramento</label>
+          <select onchange="secoes[${si}].fotos[${fi}].fit=this.value;renderPreview()">
+            <option value="contain" ${(ft.fit || "contain") === "contain" ? "selected" : ""}>Inteira (sem corte)</option>
+            <option value="cover" ${(ft.fit || "contain") === "cover" ? "selected" : ""}>Preencher quadro (cover)</option>
+          </select>
+          <label>Legenda desta foto</label>
+          <input value="${esc(ft.legenda)}" placeholder="Ex: Imagem 01: Fachada do imóvel" oninput="secoes[${si}].fotos[${fi}].legenda=this.value;renderPreview()" />
+          <div class="foto-acoes">
+            <input placeholder="Colar alfinete WhatsApp / Maps / geo:" onchange="aplicarAlfineteTexto(${si}, ${fi}, this.value)" style="margin-top:0;font-size:11px;" />
+          </div>
+          <label>Coordenadas / Link do Maps (QR desta foto)</label>
+          <input value="${esc(ft.coords)}" placeholder="Ex: -3.725653, -38.573995" oninput="secoes[${si}].fotos[${fi}].coords=this.value;renderPreview()" />
+          <div id="gpsStatus_${si}_${fi}" class="gps-status"></div>
+          ${fi > 0 ? `<label style="margin-top:6px;font-weight:600;color:#1e40af;"><input type="checkbox" style="width:auto;" ${ft.quebraAntes ? "checked" : ""} onchange="secoes[${si}].fotos[${fi}].quebraAntes=this.checked;renderPreview()" /> Quebrar página antes desta foto</label>` : ""}
+          <label style="margin-top:4px;font-weight:600;color:#1e40af;"><input type="checkbox" style="width:auto;" ${ft.quebraDepois ? "checked" : ""} onchange="secoes[${si}].fotos[${fi}].quebraDepois=this.checked;renderPreview()" /> Quebrar página depois desta foto</label>
+          <div class="foto-acoes">
+            <button class="btn-novo" type="button" onclick="tirarFotoCameraGPS(${si}, ${fi})">Câmera + GPS</button>
+            <button class="btn-mini" type="button" onclick="moverFotoDentroSecao(${si}, ${fi}, -1)" ${fi === 0 ? "disabled" : ""}>↑</button>
+            <button class="btn-mini" type="button" onclick="moverFotoDentroSecao(${si}, ${fi}, 1)" ${fi === s.fotos.length - 1 ? "disabled" : ""}>↓</button>
+            <select onchange="moverFotoParaSecao(${si}, ${fi}, this.value); this.selectedIndex=0;">
+              <option value="">Trocar de seção...</option>
+              ${opcoesSec}
+            </select>
+          </div>
+        </div>
+      `;
+      }).join("")}
+
+      ${s.somenteTexto ? "" : `<button class="btn-add-foto" type="button" onclick="addFoto(${si})">+ Adicionar Foto nesta seção</button>`}
+    </div>
+  `).join("");
+  renderEquipeForm();
+}
+
+function toolbarInlineHtml(editorId) {
+  return `<div class="rt-toolbar">${toolbarBotoesHtml(editorId)}</div>`;
+}
+
+function onEquipeEditorInput(i, campo, el) {
+  equipe[i][campo] = el.innerHTML;
+  renderPreview();
+}
+
+function renderEquipeForm() {
+  document.getElementById("listaEquipeForm").innerHTML = equipe.map((m, i) => `
+    <div class="bloco-card">
+      <label>Nome</label>
+      ${toolbarInlineHtml('eqNome_' + i)}
+      <div id="eqNome_${i}" class="rt-editor" contenteditable="true" oninput="onEquipeEditorInput(${i}, 'nome', this)">${m.nome}</div>
+      <label>Cargo</label>
+      ${toolbarInlineHtml('eqCargo_' + i)}
+      <div id="eqCargo_${i}" class="rt-editor" contenteditable="true" oninput="onEquipeEditorInput(${i}, 'cargo', this)">${m.cargo}</div>
+      <label>Matrícula</label>
+      ${toolbarInlineHtml('eqMat_' + i)}
+      <div id="eqMat_${i}" class="rt-editor" contenteditable="true" oninput="onEquipeEditorInput(${i}, 'matricula', this)">${m.matricula}</div>
+      <label>Espaço extra individual Gov.br (${m.espacoExtra || 0}px)</label>
+      <input type="range" min="0" max="80" step="2" value="${m.espacoExtra || 0}" oninput="equipe[${i}].espacoExtra=Number(this.value);renderForm();renderPreview()" />
+      ${equipe.length > 1 ? `<button class="btn-perigo" type="button" style="margin-top:6px;" onclick="remMembro(${i})">Remover</button>` : ""}
+    </div>
+  `).join("");
+}
+
+function renderFotosSecao(fotos, forcarLadoALado = false) {
+  if (!fotos || !fotos.length) return "";
+  const qtd = Math.min(fotos.length, 4);
+  const items = fotos.map((ft, idx) => {
+    const isVazio = !ft.src && !ft.src2 && !ft.legenda && !ft.coords;
+    const altMm = Number(ft.alturaMm || 68);
+    const rot = Number(ft.rotacao || 0);
+    const fit = ft.fit || "contain";
+    const imgStyle = `object-fit:${fit};${rot ? `transform:rotate(${rot}deg);max-height:${altMm}mm;` : `max-height:${altMm}mm;`}`;
+
+    let imgHtml = "";
+    if (ft.src && ft.src2) {
+      imgHtml = `<img src="${ft.src}" alt="Foto ${idx + 1}A" style="${imgStyle}" /><img src="${ft.src2}" alt="Foto ${idx + 1}B" style="${imgStyle}" />`;
+    } else if (ft.src) {
+      imgHtml = `<img src="${ft.src}" alt="Foto ${idx + 1}" style="${imgStyle}" />`;
+    } else if (ft.src2) {
+      imgHtml = `<img src="${ft.src2}" alt="Foto ${idx + 1}B" style="${imgStyle}" />`;
+    } else {
+      imgHtml = `<div class="foto-placeholder">Anexe a foto ${idx + 1}</div>`;
+    }
+
+    const areaClass = (ft.src && ft.src2) ? "foto-area modo-duplo" : "foto-area";
+    const qrHtml = qrHtmlFromCoords(ft.coords);
+    const legHtml = ft.legenda ? `<div class="legenda-midia">${esc(ft.legenda)}</div>` : "";
+    return `<div class="foto-item ${isVazio ? "vazio" : ""}">
+      <div class="${areaClass}" style="min-height:${Math.max(30, altMm - 10)}mm;max-height:${altMm + 8}mm;">${imgHtml}</div>
+      ${qrHtml}
+      ${legHtml}
+    </div>`;
+  }).join("");
+  return `<div class="grid-fotos-wrap qtd-${qtd} ${forcarLadoALado ? "forcar-lado-a-lado" : ""}">${items}</div>`;
+}
+
+function construirPaginasDados() {
+  const paginas = [];
+  let atual = { blocos: [{ tipo: "identificacao" }] };
+
+  secoes.forEach((s, i) => {
+    if (i > 0 && s.quebraAntes && atual.blocos.length > 0) {
+      paginas.push(atual);
+      atual = { blocos: [] };
+    }
+    if (s.textoHtml) {
+      atual.blocos.push({ tipo: "texto", html: s.textoHtml });
+    }
+    let grupoAtual = [];
+    if (!s.somenteTexto) (s.fotos || []).forEach((ft, fi) => {
+      if (fi > 0 && ft.quebraAntes && grupoAtual.length > 0) {
+        atual.blocos.push({ tipo: "fotos", fotos: grupoAtual, forcarLadoALado: Boolean(s.forcarLadoALado) });
+        grupoAtual = [];
+        paginas.push(atual);
+        atual = { blocos: [] };
+      }
+      grupoAtual.push(ft);
+      if (ft.quebraDepois) {
+        atual.blocos.push({ tipo: "fotos", fotos: grupoAtual, forcarLadoALado: Boolean(s.forcarLadoALado) });
+        grupoAtual = [];
+        paginas.push(atual);
+        atual = { blocos: [] };
+      }
+    });
+    if (grupoAtual.length > 0) {
+      atual.blocos.push({ tipo: "fotos", fotos: grupoAtual, forcarLadoALado: Boolean(s.forcarLadoALado) });
+    }
+    if (s.quebraDepois && atual.blocos.length > 0) {
+      paginas.push(atual);
+      atual = { blocos: [] };
+    }
+  });
+
+  const fechoHtml = edHtml("fechoEditor");
+  const quebraFecho = Boolean(document.getElementById("quebraAntesEncerramento")?.checked);
+  const quebraAss = Boolean(document.getElementById("quebraAntesAssinaturas")?.checked);
+
+  if (quebraAss) {
+    if (atual.blocos.length === 0) {
+      paginas.push({ blocos: [{ tipo: "fecho_texto", html: fechoHtml }] });
+    } else if (quebraFecho) {
+      paginas.push(atual);
+      paginas.push({ blocos: [{ tipo: "fecho_texto", html: fechoHtml }] });
+    } else {
+      atual.blocos.push({ tipo: "fecho_texto", html: fechoHtml });
+      paginas.push(atual);
+    }
+    paginas.push({ blocos: [{ tipo: "assinaturas_bloco" }] });
+  } else {
+    if (atual.blocos.length === 0) {
+      paginas.push({ blocos: [{ tipo: "fecho", html: fechoHtml }] });
+    } else if (quebraFecho) {
+      paginas.push(atual);
+      paginas.push({ blocos: [{ tipo: "fecho", html: fechoHtml }] });
+    } else {
+      atual.blocos.push({ tipo: "fecho", html: fechoHtml });
+      paginas.push(atual);
+    }
+  }
+  return paginas;
+}
+
+function renderPreview() {
+  const paginas = construirPaginasDados();
+  const folhas = paginas.map(pg => {
+    let bodyHtml = "";
+    pg.blocos.forEach(b => {
+      if (b.tipo === "identificacao") {
+        bodyHtml += `
+          <div class="titulo-doc">${edHtml("tituloDocEditor")}</div>
+          <div class="subtitulo-doc">${edHtml("subtituloDocEditor")}</div>
+          <p class="paragrafo"><strong>Objetivo:</strong> ${edHtml("objetivoEditor")}</p>
+        `;
+      } else if (b.tipo === "texto") {
+        bodyHtml += `<div class="texto-narrativo">${b.html}</div>`;
+      } else if (b.tipo === "fotos") {
+        bodyHtml += renderFotosSecao(b.fotos, b.forcarLadoALado);
+      } else if (b.tipo === "fecho_texto") {
+        bodyHtml += `
+          <div class="fecho">${b.html}<br/><br/>É o relatório.</div>
+          <div class="data-doc">${edHtml("dataDocEditor")}</div>
+        `;
+      } else if (b.tipo === "assinaturas_bloco") {
+        const assHtml = equipe.map(m => `
+          <div class="linha-ass" style="margin-top:${Number(m.espacoExtra || 0)}px;"><strong>${m.nome}</strong><br/>${m.cargo}<br/>${m.matricula}</div>
+        `).join("");
+        bodyHtml += `<div class="assinaturas">${assHtml}</div>`;
+      } else if (b.tipo === "fecho") {
+        const assHtml = equipe.map(m => `
+          <div class="linha-ass" style="margin-top:${Number(m.espacoExtra || 0)}px;"><strong>${m.nome}</strong><br/>${m.cargo}<br/>${m.matricula}</div>
+        `).join("");
+        bodyHtml += `
+          <div class="fecho">${b.html}<br/><br/>É o relatório.</div>
+          <div class="data-doc">${edHtml("dataDocEditor")}</div>
+          <div class="assinaturas">${assHtml}</div>
+        `;
+      }
+    });
+    return `<section class="folha">${cabecalhoHtml()}<div class="conteudo">${bodyHtml}</div>${rodapeHtml()}</section>`;
+  });
+
+  const container = document.getElementById("paginas");
+  container.innerHTML = folhas.join("");
+  if (document.getElementById("quebraAuto")?.checked) {
+    aplicarQuebraAutomatica(container);
+  }
+  ajustarEscalaFolhasMobile();
+}
+
+function aplicarQuebraAutomatica(container) {
+  let guarda = 0;
+  while (guarda < 40) {
+    guarda++;
+    const folhas = Array.from(container.querySelectorAll(".folha"));
+    let moveu = false;
+    for (let i = 0; i < folhas.length; i++) {
+      const conteudo = folhas[i].querySelector(".conteudo");
+      if (!conteudo) continue;
+      if (conteudo.scrollHeight > conteudo.clientHeight + 2 && conteudo.children.length > 1) {
+        const ultimo = conteudo.lastElementChild;
+        let proxFolha = folhas[i + 1];
+        if (!proxFolha) {
+          const temp = document.createElement("div");
+          temp.innerHTML = `<section class="folha">${cabecalhoHtml()}<div class="conteudo"></div>${rodapeHtml()}</section>`;
+          proxFolha = temp.firstElementChild;
+          container.appendChild(proxFolha);
+        }
+        const proxConteudo = proxFolha.querySelector(".conteudo");
+        proxConteudo.insertBefore(ultimo, proxConteudo.firstChild);
+        moveu = true;
+        break;
+      }
+    }
+    if (!moveu) break;
+  }
+}
+
+/* ===== IMPORTAÇÃO / SALVAMENTO ===== */
+function importarRelatorio(input) {
+  const f = input.files && input.files[0];
+  if (!f) return;
+  const status = document.getElementById("importStatus");
+  const nome = f.name.toLowerCase();
+
+  if (nome.endsWith(".doc") || nome.endsWith(".html") || nome.endsWith(".htm") || nome.endsWith(".odt")) {
+    const reader = new FileReader();
+    reader.onload = async e => {
+      const txt = String(e.target.result || "");
+      const mJson = txt.match(/<!--RELATORIO_JSON:([\s\S]*?)-->/);
+      if (mJson) {
+        try {
+          const dados = JSON.parse(decodeURIComponent(escape(atob(mJson[1].trim()))));
+          aplicarDadosImportados(dados);
+          status.textContent = "Relatório importado com 100% da estrutura, imagens, brasão e formatação!";
+          return;
+        } catch (err) {}
+      }
+      status.textContent = "Não foi possível extrair os dados deste arquivo.";
+    };
+    reader.readAsText(f, "utf-8");
+  }
+  input.value = "";
+}
+
+function aplicarDadosImportados(d) {
+  if (d.depto != null) document.getElementById("deptoEditor").innerHTML = d.depto;
+  if (d.delegacia != null) document.getElementById("delegaciaEditor").innerHTML = d.delegacia;
+  if (d.rodape != null) document.getElementById("rodapeEditor").innerHTML = d.rodape;
+  if (d.tituloDoc != null) document.getElementById("tituloDocEditor").innerHTML = d.tituloDoc;
+  if (d.subtituloDoc != null) document.getElementById("subtituloDocEditor").innerHTML = d.subtituloDoc;
+  if (d.objetivo != null) document.getElementById("objetivoEditor").innerHTML = d.objetivo;
+  if (d.dataDoc != null) document.getElementById("dataDocEditor").innerHTML = d.dataDoc;
+  if (d.fecho != null) document.getElementById("fechoEditor").innerHTML = d.fecho;
+  if (d.logoCabecalho) localStorage.setItem("logoCabecalho", d.logoCabecalho);
+  if (d.faixaRodape) localStorage.setItem("faixaRodape", d.faixaRodape);
+  if (d.alturaLogo) {
+    localStorage.setItem("alturaLogo", d.alturaLogo);
+    document.getElementById("alturaLogo").value = d.alturaLogo;
+    document.getElementById("alturaLogoVal").textContent = d.alturaLogo;
+  }
+  if (d.alturaFaixa) {
+    localStorage.setItem("alturaFaixa", d.alturaFaixa);
+    document.getElementById("alturaFaixa").value = d.alturaFaixa;
+    document.getElementById("alturaFaixaVal").textContent = d.alturaFaixa;
+  }
+  if (d.cfg) {
+    document.getElementById("cfgFonte").value = d.cfg.fonte || "Arial, Helvetica, sans-serif";
+    document.getElementById("cfgFontSize").value = d.cfg.fontSize || 12;
+    document.getElementById("cfgLineHeight").value = d.cfg.lineHeight || 1.48;
+    document.getElementById("cfgParaSpace").value = d.cfg.paraSpace || 9;
+    document.getElementById("cfgSectionSpace").value = d.cfg.sectionSpace != null ? d.cfg.sectionSpace : 12;
+    document.getElementById("cfgAlign").value = d.cfg.align || "justify";
+    aplicarFormatacao();
+  }
+  if (d.quebraAntesEncerramento != null) document.getElementById("quebraAntesEncerramento").checked = Boolean(d.quebraAntesEncerramento);
+  if (d.quebraAntesAssinaturas != null) document.getElementById("quebraAntesAssinaturas").checked = Boolean(d.quebraAntesAssinaturas);
+  if (d.quebraAuto != null) document.getElementById("quebraAuto").checked = Boolean(d.quebraAuto);
+  if (d.ass) {
+    if (d.ass.top != null) document.getElementById("assTop").value = d.ass.top;
+    if (d.ass.pad != null) document.getElementById("assPad").value = d.ass.pad;
+    if (d.ass.row != null) document.getElementById("assRow").value = d.ass.row;
+    if (d.ass.col != null) document.getElementById("assCol").value = d.ass.col;
+    aplicarEspacoAssinaturas();
+  }
+  if (Array.isArray(d.secoes) && d.secoes.length) secoes.splice(0, secoes.length, ...d.secoes);
+  if (Array.isArray(d.equipe) && d.equipe.length) equipe.splice(0, equipe.length, ...d.equipe);
+  renderForm();
+  renderPreview();
+}
+
+function coletarEstadoObjeto() {
+  return {
+    depto: edHtml("deptoEditor"),
+    delegacia: edHtml("delegaciaEditor"),
+    rodape: edHtml("rodapeEditor"),
+    tituloDoc: edHtml("tituloDocEditor"),
+    subtituloDoc: edHtml("subtituloDocEditor"),
+    objetivo: edHtml("objetivoEditor"),
+    dataDoc: edHtml("dataDocEditor"),
+    fecho: edHtml("fechoEditor"),
+    logoCabecalho: localStorage.getItem("logoCabecalho") || "",
+    faixaRodape: localStorage.getItem("faixaRodape") || "",
+    alturaLogo: localStorage.getItem("alturaLogo") || document.getElementById("alturaLogo").value || "22",
+    alturaFaixa: localStorage.getItem("alturaFaixa") || document.getElementById("alturaFaixa").value || "24",
+    cfg: {
+      fonte: document.getElementById("cfgFonte").value,
+      fontSize: document.getElementById("cfgFontSize").value,
+      lineHeight: document.getElementById("cfgLineHeight").value,
+      paraSpace: document.getElementById("cfgParaSpace").value,
+      sectionSpace: document.getElementById("cfgSectionSpace").value,
+      align: document.getElementById("cfgAlign").value
+    },
+    quebraAntesEncerramento: Boolean(document.getElementById("quebraAntesEncerramento")?.checked),
+    quebraAntesAssinaturas: Boolean(document.getElementById("quebraAntesAssinaturas")?.checked),
+    quebraAuto: Boolean(document.getElementById("quebraAuto")?.checked),
+    ass: {
+      top: document.getElementById("assTop").value,
+      pad: document.getElementById("assPad").value,
+      row: document.getElementById("assRow").value,
+      col: document.getElementById("assCol").value
+    },
+    secoes,
+    equipe
+  };
+}
+
+function coletarEstadoJsonBase64() {
+  return btoa(unescape(encodeURIComponent(JSON.stringify(coletarEstadoObjeto()))));
+}
+
+function limparAPartirDoObjetivo() {
+  if (!confirm("Limpar o Objetivo, a Data, todas as Seções Narrativas, Fotos e o Encerramento?")) return;
+  document.getElementById("objetivoEditor").innerHTML = "";
+  document.getElementById("dataDocEditor").innerHTML = "Fortaleza/CE, ";
+  document.getElementById("fechoEditor").innerHTML = "";
+  secoes.splice(0, secoes.length, {
+    textoHtml: "", quebraAntes: false, quebraDepois: false, somenteTexto: false, forcarLadoALado: false,
+    fotos: [{ src: "", legenda: "", coords: "", quebraAntes: false, quebraDepois: false }]
+  });
+  renderForm();
+  renderPreview();
+  const status = document.getElementById("importStatus");
+  if (status) status.textContent = "Campos limpos a partir do Objetivo (cabeçalho, rodapé e equipe mantidos).";
+}
+
+/* ===== IndexedDB + Pasta do Trabalho ===== */
+const DB_NAME = "GeradorRelatorioDB";
+const DB_STORE = "estados";
+let pastaTrabalhoHandle = null;
+let pastaTrabalhoNome = "";
+
+function abrirDB() {
+  return new Promise((resolve, reject) => {
+    if (!("indexedDB" in window)) return reject(new Error("IndexedDB indisponível"));
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(DB_STORE)) db.createObjectStore(DB_STORE);
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function idbSet(key, val) {
+  try {
+    const db = await abrirDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(DB_STORE, "readwrite");
+      tx.objectStore(DB_STORE).put(val, key);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch (e) { return false; }
+}
+
+async function idbGet(key) {
+  try {
+    const db = await abrirDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(DB_STORE, "readonly");
+      const req = tx.objectStore(DB_STORE).get(key);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  } catch (e) { return null; }
+}
+
+function dataUrlToBlob(dataUrl) {
+  const parts = dataUrl.split(",");
+  const mimeMatch = parts[0].match(/:(.*?);/);
+  const mime = mimeMatch ? mimeMatch[1] : "image/jpeg";
+  const bstr = atob(parts[1]);
+  let n = bstr.length;
+  const u8arr = new Uint8Array(n);
+  while (n--) u8arr[n] = bstr.charCodeAt(n);
+  return { blob: new Blob([u8arr], { type: mime }), ext: mime.includes("png") ? "png" : (mime.includes("webp") ? "webp" : "jpg") };
+}
+
+async function verificarPermissaoPasta(handle) {
+  if (!handle) return false;
+  if (!handle.requestPermission) return true;
+  const p = await handle.requestPermission({ mode: "readwrite" });
+  return p === "granted";
+}
+
+async function salvarFotoIndividualNaPasta(si, fi, dataUrl, sufixo) {
+  if (!pastaTrabalhoHandle || !dataUrl) return false;
+  try {
+    if (!(await verificarPermissaoPasta(pastaTrabalhoHandle))) return false;
+    const { blob, ext } = dataUrlToBlob(dataUrl);
+    const nome = `${obterNomeBaseRelatorio()}_sec${si + 1}_foto${fi + 1}_${sufixo}.${ext}`;
+    const fh = await pastaTrabalhoHandle.getFileHandle(nome, { create: true });
+    const w = await fh.createWritable();
+    await w.write(blob);
+    await w.close();
+    return true;
+  } catch (e) { return false; }
+}
+
+async function salvarTudoNaPasta(silencioso = false) {
+  if (!pastaTrabalhoHandle) return false;
+  try {
+    if (!(await verificarPermissaoPasta(pastaTrabalhoHandle))) return false;
+    const base = obterNomeBaseRelatorio();
+
+    const nomePacote = `${base}_pacote.html`;
+    const conteudoHtml = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(base)}</title></head><body><!--RELATORIO_JSON:${coletarEstadoJsonBase64()}--><pre>Pacote salvo do Gerador de Relatório (${esc(base)}). Reimporte este arquivo no gerador para restaurar tudo.</pre></body></html>`;
+    const fhHtml = await pastaTrabalhoHandle.getFileHandle(nomePacote, { create: true });
+    const wHtml = await fhHtml.createWritable();
+    await wHtml.write("\ufeff" + conteudoHtml);
+    await wHtml.close();
+
+    const nomeDoc = `${base}.doc`;
+    const fhDoc = await pastaTrabalhoHandle.getFileHandle(nomeDoc, { create: true });
+    const wDoc = await fhDoc.createWritable();
+    await wDoc.write("\ufeff" + gerarHtmlExportacao());
+    await wDoc.close();
+
+    let qtdFotos = 0;
+    for (let si = 0; si < secoes.length; si++) {
+      const s = secoes[si];
+      if (s.somenteTexto) continue;
+      for (let fi = 0; fi < (s.fotos || []).length; fi++) {
+        const ft = s.fotos[fi];
+        if (ft.src) { if (await salvarFotoIndividualNaPasta(si, fi, ft.src, "A")) qtdFotos++; }
+        if (ft.src2) { if (await salvarFotoIndividualNaPasta(si, fi, ft.src2, "B")) qtdFotos++; }
+      }
+    }
+
+    if (!silencioso) {
+      const st = document.getElementById("importStatus");
+      if (st) st.textContent = `Salvo na pasta ${pastaTrabalhoNome}: ${nomeDoc}, ${nomePacote} e ${qtdFotos} foto(s).`;
+    }
+    return true;
+  } catch (e) {
+    if (!silencioso) {
+      const st = document.getElementById("importStatus");
+      if (st) st.textContent = "Erro ao gravar na pasta selecionada. Verifique as permissões do navegador.";
+    }
+    return false;
+  }
+}
+
+async function salvarRascunho(silencioso = false) {
+  const estado = coletarEstadoObjeto();
+  await idbSet("rascunhoAtual", estado);
+  try { localStorage.setItem("rascunhoRelatorioNarrativo", JSON.stringify(estado)); } catch (_) {}
+
+  const gravouNaPasta = await salvarTudoNaPasta(silencioso);
+  if (!silencioso && !gravouNaPasta) {
+    const status = document.getElementById("importStatus");
+    if (status) status.textContent = "Edição salva no navegador às " + new Date().toLocaleTimeString("pt-BR") + ". Vincule uma pasta para gravar os arquivos nela.";
+  }
+}
+
+async function carregarRascunho() {
+  const status = document.getElementById("importStatus");
+  const dados = await idbGet("rascunhoAtual");
+  if (dados) {
+    aplicarDadosImportados(dados);
+    if (status) status.textContent = "Rascunho restaurado do armazenamento local (com fotos)!";
+    return;
+  }
+  const raw = localStorage.getItem("rascunhoRelatorioNarrativo");
+  if (!raw) {
+    if (status) status.textContent = "Nenhum rascunho salvo encontrado neste navegador.";
+    return;
+  }
+  try {
+    aplicarDadosImportados(JSON.parse(raw));
+    if (status) status.textContent = "Rascunho restaurado!";
+  } catch (err) {
+    if (status) status.textContent = "Erro ao restaurar o rascunho salvo.";
+  }
+}
+
+function obterNomeBaseRelatorio() {
+  const titulo = (document.getElementById("tituloDocEditor")?.innerText || "").trim();
+  const match = titulo.match(/(\d+\s*\/\s*\d{4}|\d+[-_]\d{4})/);
+  const num = match ? match[1].replace(/\s+/g, "").replace("/", "-") : "relatorio";
+  return `Relatorio_${num}`;
+}
+
+function atualizarBadgePasta() {
+  const el = document.getElementById("statusPastaTrabalho");
+  const modalEl = document.getElementById("modalPastaStatus");
+  const suportaPasta = typeof window.showDirectoryPicker === "function";
+  let texto = "";
+  let aviso = false;
+  if (pastaTrabalhoHandle) {
+    texto = `Pasta vinculada: <b>${esc(pastaTrabalhoNome || pastaTrabalhoHandle.name)}</b> (arquivos e fotos são gravados automaticamente nela).`;
+  } else if (suportaPasta) {
+    texto = "Pasta: não selecionada. Clique em <b>Pasta do Trabalho</b> para escolher onde salvar o relatório e as fotos.";
+    aviso = true;
+  } else {
+    texto = "Este navegador/celular não permite gravar em pasta automática. Use <b>Salvar Pacote (.html)</b> ou <b>Baixar Word (.doc)</b>.";
+    aviso = true;
+  }
+  if (el) { el.innerHTML = texto; el.className = aviso ? "pasta-badge aviso" : "pasta-badge"; }
+  if (modalEl) { modalEl.innerHTML = texto; modalEl.className = aviso ? "pasta-badge aviso" : "pasta-badge"; }
+}
+
+async function escolherPastaTrabalho(dentroDoModal = false) {
+  if (typeof window.showDirectoryPicker !== "function") {
+    atualizarBadgePasta();
+    alert("Seu navegador/celular bloqueia criação automática de pasta por arquivo HTML local. Use 'Salvar Pacote (.html)' ou 'Baixar Word (.doc)'.");
+    return;
+  }
+  try {
+    const dir = await window.showDirectoryPicker({ mode: "readwrite" });
+    const sub = (document.getElementById("novoSubpastaSugerida")?.value || "").trim();
+    if (sub) {
+      try {
+        pastaTrabalhoHandle = await dir.getDirectoryHandle(sub, { create: true });
+        pastaTrabalhoNome = `${dir.name}/${sub}`;
+      } catch (_) {
+        pastaTrabalhoHandle = dir;
+        pastaTrabalhoNome = dir.name;
+      }
+    } else {
+      pastaTrabalhoHandle = dir;
+      pastaTrabalhoNome = dir.name;
+    }
+    await idbSet("pastaNome", pastaTrabalhoNome);
+    atualizarBadgePasta();
+    await salvarTudoNaPasta(false);
+  } catch (e) {
+    if (e && e.name !== "AbortError") atualizarBadgePasta();
+  }
+}
+
+function abrirModalNovoRelatorio() {
+  const atual = obterNomeBaseRelatorio().replace(/^Relatorio_/, "");
+  const inpNum = document.getElementById("novoNumRelatorio");
+  const inpSub = document.getElementById("novoSubpastaSugerida");
+  if (inpNum) inpNum.value = atual === "relatorio" ? "" : atual;
+  if (inpSub) inpSub.value = atual === "relatorio" ? "Relatorio_Novo" : `Relatorio_${atual}`;
+  atualizarBadgePasta();
+  const m = document.getElementById("modalNovoRelatorio");
+  if (m) { m.classList.add("aberto"); m.setAttribute("aria-hidden", "false"); }
+}
+
+function fecharModalNovo() {
+  const m = document.getElementById("modalNovoRelatorio");
+  if (m) { m.classList.remove("aberto"); m.setAttribute("aria-hidden", "true"); }
+}
+
+async function confirmarNovoRelatorio() {
+  const num = (document.getElementById("novoNumRelatorio")?.value || "").trim();
+  if (num) {
+    const tEl = document.getElementById("tituloDocEditor");
+    if (tEl) tEl.innerHTML = `RELATÓRIO DE MISSÃO POLICIAL N° ${esc(num)}`;
+  }
+  document.getElementById("objetivoEditor").innerHTML = "";
+  document.getElementById("dataDocEditor").innerHTML = "Fortaleza/CE, ";
+  document.getElementById("fechoEditor").innerHTML = "";
+  secoes.splice(0, secoes.length, {
+    textoHtml: "", quebraAntes: false, quebraDepois: false, somenteTexto: false, forcarLadoALado: false,
+    fotos: [{ src: "", legenda: "", coords: "", quebraAntes: false, quebraDepois: false }]
+  });
+  renderForm();
+  renderPreview();
+  await salvarRascunho(false);
+  fecharModalNovo();
+}
+
+async function salvarNaPastaOuBaixar(formato = "doc") {
+  const base = obterNomeBaseRelatorio();
+  const isHtml = formato === "html";
+  const nomeArq = isHtml ? `${base}_pacote.html` : `${base}.doc`;
+  const mime = isHtml ? "text/html;charset=utf-8" : "application/msword;charset=utf-8";
+
+  if (pastaTrabalhoHandle) {
+    const ok = await salvarTudoNaPasta(false);
+    if (ok) return;
+  }
+  exportarArquivo(nomeArq, mime);
+}
+
+/* ===== Câmera + GPS automático (com fallback EXIF) ===== */
+function tirarFotoCameraGPS(si, fi) {
+  const stEl = document.getElementById(`gpsStatus_${si}_${fi}`);
+  const input = document.createElement("input");
+  input.type = "file";
+  input.accept = "image/*";
+  input.capture = "environment";
+  input.onchange = () => {
+    const f = input.files && input.files[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = async e => {
+      secoes[si].fotos[fi].src = e.target.result;
+      if (stEl) { stEl.textContent = "A obter localização GPS / EXIF..."; stEl.className = "gps-status"; }
+      await salvarFotoIndividualNaPasta(si, fi, e.target.result, "A");
+      await resolverCoordsFoto(si, fi, f);
+      await salvarRascunho(true);
+    };
+    r.readAsDataURL(f);
+  };
+  input.click();
+}
+
+/* ===== Parser de Alfinete (WhatsApp / Maps / geo:) ===== */
+function aplicarAlfineteTexto(si, fi, raw) {
+  const s = String(raw || "").trim();
+  if (!s) return;
+  const geo = s.match(/geo:(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/i);
+  const at = s.match(/@(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/);
+  const q = s.match(/[?&](?:q|query|ll)=(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/i);
+  const pair = s.match(/(-?\d+(?:\.\d+)?)[,;\s]+(-?\d+(?:\.\d+)?)/);
+  const m = geo || at || q || pair;
+  if (m) {
+    secoes[si].fotos[fi].coords = `${Number(m[1]).toFixed(6)}, ${Number(m[2]).toFixed(6)}`;
+  } else {
+    secoes[si].fotos[fi].coords = s;
+  }
+  renderForm();
+  renderPreview();
+  salvarRascunho(true);
+}
+
+/* ===== Mover / Trocar Fotos e Seções ===== */
+function moverSecao(si, delta) {
+  const alvo = si + delta;
+  if (alvo < 0 || alvo >= secoes.length) return;
+  const tmp = secoes[si];
+  secoes[si] = secoes[alvo];
+  secoes[alvo] = tmp;
+  renderForm();
+  renderPreview();
+}
+
+function moverFotoDentroSecao(si, fi, delta) {
+  const alvo = fi + delta;
+  if (alvo < 0 || alvo >= secoes[si].fotos.length) return;
+  const tmp = secoes[si].fotos[fi];
+  secoes[si].fotos[fi] = secoes[si].fotos[alvo];
+  secoes[si].fotos[alvo] = tmp;
+  renderForm();
+  renderPreview();
+}
+
+function moverFotoParaSecao(si, fi, destinoStr) {
+  if (destinoStr === "") return;
+  const destSi = Number(destinoStr);
+  if (Number.isNaN(destSi) || destSi === si || !secoes[destSi]) return;
+  const [ft] = secoes[si].fotos.splice(fi, 1);
+  if (!secoes[si].fotos.length) {
+    secoes[si].fotos.push({ src: "", legenda: "", coords: "", quebraAntes: false, quebraDepois: false });
+  }
+  secoes[destSi].fotos.push(ft);
+  renderForm();
+  renderPreview();
+}
+
+/* ===== EXPORTAÇÃO WORD (.doc) / ODT (.odt) ===== */
+function renderFotoCellWord(ft, widthPx, imgMaxHpx) {
+  const customH = ft.alturaMm ? Math.round(Number(ft.alturaMm) * 3.4) : imgMaxHpx;
+  let imgHtml = "";
+  if (ft.src && ft.src2) {
+    const halfW = Math.floor((widthPx - 28) / 2);
+    imgHtml = `<table width="100%" cellspacing="4" cellpadding="0" style="width:100%;border-collapse:collapse;">
+      <tr>
+        <td style="width:50%;text-align:center;vertical-align:middle;"><img src="${ft.src}" width="${halfW}" style="max-width:${halfW}px;max-height:${customH}px;width:auto;height:auto;display:block;margin:0 auto;" /></td>
+        <td style="width:50%;text-align:center;vertical-align:middle;"><img src="${ft.src2}" width="${halfW}" style="max-width:${halfW}px;max-height:${customH}px;width:auto;height:auto;display:block;margin:0 auto;" /></td>
+      </tr>
+    </table>`;
+  } else if (ft.src || ft.src2) {
+    const s = ft.src || ft.src2;
+    imgHtml = `<img src="${s}" width="${widthPx - 20}" style="max-width:${widthPx - 20}px;max-height:${customH}px;width:auto;height:auto;display:block;margin:0 auto;" />`;
+  } else {
+    imgHtml = `<div style="font-size:9pt;color:#6b7280;padding:18px 0;">Foto não anexada</div>`;
+  }
+  const qSrc = qrDataUrlForWord(ft.coords);
+  const qrHtml = qSrc
+    ? `<div style="margin-top:6px;padding-top:6px;border-top:1px solid #e5e7eb;text-align:center;">
+         <img src="${qSrc}" width="92" height="92" style="width:92px;height:92px;border:1px solid #111827;padding:2px;background:#fff;" />
+       </div>`
+    : "";
+  const legHtml = ft.legenda
+    ? `<div style="margin-top:6px;padding:4px 6px;background:#f3f4f6;border-top:1px solid #111827;font-size:9.5pt;font-weight:bold;text-align:center;">${esc(ft.legenda)}</div>`
+    : "";
+  return `<td style="width:${widthPx}px;border:1px solid #111827;padding:6px;vertical-align:top;text-align:center;background:#ffffff;">
+    ${imgHtml}${qrHtml}${legHtml}
+  </td>`;
+}
+
+function renderFotosTabelaWord(fotos) {
+  const validas = (fotos || []).filter(ft => ft.src || ft.src2 || ft.legenda || ft.coords);
+  if (!validas.length) return "";
+  const qtd = Math.min(validas.length, 4);
+  if (qtd === 1) {
+    return `<table width="640" cellspacing="0" cellpadding="0" style="width:640px;border-collapse:collapse;margin:8px auto 10px;">
+      <tr>${renderFotoCellWord(validas[0], 640, 260)}</tr>
+    </table>`;
+  }
+  if (qtd === 2) {
+    return `<table width="640" cellspacing="8" cellpadding="0" style="width:640px;border-collapse:separate;margin:6px auto 8px;">
+      <tr>${renderFotoCellWord(validas[0], 310, 190)}${renderFotoCellWord(validas[1], 310, 190)}</tr>
+    </table>`;
+  }
+  if (qtd === 3) {
+    return `<table width="640" cellspacing="8" cellpadding="0" style="width:640px;border-collapse:separate;margin:6px auto 8px;">
+      <tr>${renderFotoCellWord(validas[0], 310, 175)}${renderFotoCellWord(validas[1], 310, 175)}</tr>
+      <tr><td colspan="2" style="padding:0;">
+        <table width="640" cellspacing="0" cellpadding="0" style="width:640px;border-collapse:collapse;">
+          <tr>${renderFotoCellWord(validas[2], 640, 190)}</tr>
+        </table>
+      </td></tr>
+    </table>`;
+  }
+  return `<table width="640" cellspacing="8" cellpadding="0" style="width:640px;border-collapse:separate;margin:6px auto 8px;">
+    <tr>${renderFotoCellWord(validas[0], 310, 175)}${renderFotoCellWord(validas[1], 310, 175)}</tr>
+    <tr>${renderFotoCellWord(validas[2], 310, 175)}${renderFotoCellWord(validas[3], 310, 175)}</tr>
+  </table>`;
+}
+
+function renderAssinaturasTabelaWord() {
+  let assRows = "";
+  const padBase = Number(document.getElementById("assPad")?.value || 18);
+  const rowGap = Number(document.getElementById("assRow")?.value || 28);
+  for (let i = 0; i < equipe.length; i += 2) {
+    const m1 = equipe[i];
+    const m2 = equipe[i + 1];
+    const pad1 = padBase + Number(m1.espacoExtra || 0);
+    const pad2 = m2 ? padBase + Number(m2.espacoExtra || 0) : padBase;
+    assRows += `<tr>
+      <td style="width:50%;padding:${rowGap}px 14px 4px;text-align:center;vertical-align:top;font-size:10pt;">
+        <div style="border-top:1px solid #111827;padding-top:${pad1}px;"><b>${m1.nome}</b><br/>${m1.cargo}<br/>${m1.matricula}</div>
+      </td>
+      <td style="width:50%;padding:${rowGap}px 14px 4px;text-align:center;vertical-align:top;font-size:10pt;">
+        ${m2 ? `<div style="border-top:1px solid #111827;padding-top:${pad2}px;"><b>${m2.nome}</b><br/>${m2.cargo}<br/>${m2.matricula}</div>` : ""}
+      </td>
+    </tr>`;
+  }
+  return `<table width="640" cellspacing="0" cellpadding="0" style="width:640px;border-collapse:collapse;margin:12px auto 0;">${assRows}</table>`;
+}
+
+function gerarHtmlExportacao() {
+  const fonte = document.getElementById("cfgFonte").value;
+  const fontSize = document.getElementById("cfgFontSize").value;
+  const lineHeight = document.getElementById("cfgLineHeight").value;
+  const paraSpace = document.getElementById("cfgParaSpace").value;
+  const sectionSpace = document.getElementById("cfgSectionSpace").value;
+  const align = document.getElementById("cfgAlign").value;
+  const logo = localStorage.getItem("logoCabecalho") || "";
+  const imgRod = localStorage.getItem("faixaRodape") || "";
+  const altRod = localStorage.getItem("alturaFaixa") || "24";
+
+  const paginas = construirPaginasDados();
+  const corpoPaginas = paginas.map((pg, idx) => {
+    const cabWord = `<table width="640" cellspacing="0" cellpadding="0" style="width:640px;border-collapse:collapse;border-bottom:2px solid #111827;margin:0 auto 10px;">
+      <tr><td style="text-align:center;padding-bottom:6px;">
+        ${logo ? `<img src="${logo}" width="620" style="max-width:620px;max-height:90px;width:auto;height:auto;display:block;margin:0 auto 4px;" />` : ""}
+        <div style="font-size:10pt;font-weight:bold;line-height:1.3;">${edHtml("deptoEditor")}<br/>${edHtml("delegaciaEditor")}</div>
+      </td></tr>
+    </table>`;
+
+    let meioWord = "";
+    pg.blocos.forEach(b => {
+      if (b.tipo === "identificacao") {
+        meioWord += `
+          <div style="text-align:center;font-size:13pt;font-weight:bold;margin:4px 0 2px;">${edHtml("tituloDocEditor")}</div>
+          <div style="text-align:center;font-size:11pt;font-weight:bold;margin:0 0 2px;">${edHtml("subtituloDocEditor")}</div>
+          <p style="font-size:${fontSize}pt;line-height:${lineHeight};text-align:${align};margin:0 0 ${paraSpace}px;"><b>Objetivo:</b> ${edHtml("objetivoEditor")}</p>
+        `;
+      } else if (b.tipo === "texto") {
+        meioWord += `<div style="font-size:${fontSize}pt;line-height:${lineHeight};text-align:${align};margin:0 0 ${sectionSpace}px;">${b.html}</div>`;
+      } else if (b.tipo === "fotos") {
+        meioWord += `<div style="margin-bottom:${sectionSpace}px;">${renderFotosTabelaWord(b.fotos)}</div>`;
+      } else if (b.tipo === "fecho_texto") {
+        meioWord += `
+          <div style="font-size:${fontSize}pt;line-height:${lineHeight};text-align:${align};margin:14px 0 16px;">${b.html}<br/><br/>É o relatório.</div>
+          <div style="text-align:center;font-size:${fontSize}pt;margin:16px 0 10px;">${edHtml("dataDocEditor")}</div>
+        `;
+      } else if (b.tipo === "assinaturas_bloco") {
+        meioWord += renderAssinaturasTabelaWord();
+      } else if (b.tipo === "fecho") {
+        meioWord += `
+          <div style="font-size:${fontSize}pt;line-height:${lineHeight};text-align:${align};margin:14px 0 16px;">${b.html}<br/><br/>É o relatório.</div>
+          <div style="text-align:center;font-size:${fontSize}pt;margin:16px 0 10px;">${edHtml("dataDocEditor")}</div>
+          ${renderAssinaturasTabelaWord()}
+        `;
+      }
+    });
+
+    const faixaWord = imgRod
+      ? `<img src="${imgRod}" width="640" style="width:640px;height:${Math.round(Number(altRod) * 3.1)}px;display:block;margin:4px auto 0;" />`
+      : `<table width="640" cellspacing="0" cellpadding="0" style="width:640px;border-collapse:collapse;margin-top:4px;">
+           <tr><td style="width:65%;height:8px;background:#008542;"></td><td style="width:35%;height:8px;background:#f5c400;"></td></tr>
+         </table>`;
+
+    const rodWord = `<table width="640" cellspacing="0" cellpadding="0" style="width:640px;border-collapse:collapse;margin:14px auto 0;border-top:1px solid #cbd5e1;">
+      <tr><td style="text-align:center;padding-top:4px;font-family:'Times New Roman',Georgia,serif;font-size:9pt;color:#1f2937;">
+        ${edHtml("rodapeEditor")}${faixaWord}
+      </td></tr>
+    </table>`;
+
+    const quebra = idx < paginas.length - 1 ? `<br clear="all" style="page-break-before:always;" />` : "";
+    return `${cabWord}${meioWord}${rodWord}${quebra}`;
+  }).join("");
+
+  const b64Estado = coletarEstadoJsonBase64();
+  return `<html xmlns:o="urn:schemas-microsoft-com:office:office"
+    xmlns:w="urn:schemas-microsoft-com:office:word"
+    xmlns="http://www.w3.org/TR/REC-html40">
+    <head>
+      <meta charset="utf-8" />
+      <title>Relatório de Missão Policial</title>
+      <style>
+        @page WordSection1 { size: 595.3pt 841.9pt; margin: 28pt 32pt 24pt 32pt; }
+        div.WordSection1 { page: WordSection1; }
+        body { font-family: ${fonte}; font-size: ${fontSize}pt; color: #111827; margin: 0; }
+      </style>
+    </head>
+    <body>
+      <!--RELATORIO_JSON:${b64Estado}-->
+      <div class="WordSection1">${corpoPaginas}</div>
+    </body>
+  </html>`;
+}
+
+function exportarArquivo(nome, mime) {
+  const htmlDoc = gerarHtmlExportacao();
+  const blob = new Blob(["\ufeff", htmlDoc], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = nome;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function exportarWord() {
+  exportarArquivo(`${obterNomeBaseRelatorio()}.doc`, "application/msword;charset=utf-8");
+}
+
+function exportarOdt() {
+  exportarArquivo(`${obterNomeBaseRelatorio()}.odt`, "application/vnd.oasis.opendocument.text;charset=utf-8");
+}
+
+function esc(s) {
+  return String(s || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+}
+
+montarToolbarsEstaticas();
+aplicarFormatacao();
+aplicarEspacoAssinaturas();
+renderForm();
+renderPreview();
+
+(async function initExtensoes() {
+  const savedPasta = await idbGet("pastaNome");
+  if (savedPasta) pastaTrabalhoNome = savedPasta;
+  atualizarBadgePasta();
+})();
+</script>
+</body>
+</html>
