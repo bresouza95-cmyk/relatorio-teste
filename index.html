@@ -925,22 +925,40 @@ function parseCoordsMaps(raw) {
   }
   return /^https?:\/\//i.test(s) ? s : null;
 }
-
 function qrHtmlFromCoords(coords) {
   const u = parseCoordsMaps(coords);
   if (!u) return "";
-  const offlineSvg = OfflineQR.toSvg(u);
-  if (offlineSvg) {
-    return `<div class="qr-wrap">${offlineSvg}</div>`;
-  }
-  const onlineSrc = `https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=12&ecc=M&data=${encodeURIComponent(u)}`;
-  return `<div class="qr-wrap"><img src="${onlineSrc}" alt="QR Code" /></div>`;
+  return `
+    <div class="qr-wrap">
+      <div class="qr-box" data-qr="${u.replace(/"/g, "&quot;")}" style="display:inline-block;padding:5px;background:#fff;border:1px solid #cbd5e1;line-height:0;"></div>
+    </div>
+  `;
 }
 
+function renderAllQRCodes(root = document) {
+  const boxes = root.querySelectorAll(".qr-box[data-qr]");
+  boxes.forEach((el) => {
+    const text = el.getAttribute("data-qr");
+    if (!text) return;
+    el.innerHTML = "";
+    if (typeof QRCode !== "undefined") {
+      new QRCode(el, {
+        text: text,
+        width: 108,
+        height: 108,
+        colorDark: "#000000",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.M
+      });
+    } else {
+      const onlineSrc = `https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=12&ecc=M&data=${encodeURIComponent(text)}`;
+      el.innerHTML = `<img src="${onlineSrc}" alt="QR Code" width="108" height="108" />`;
+    }
+  });
+}
 function qrDataUrlForWord(coords) {
   const u = parseCoordsMaps(coords);
   if (!u) return "";
-  const dataUrl = OfflineQR.toDataUrl(u);
   if (dataUrl) return dataUrl;
   return `https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=12&ecc=M&data=${encodeURIComponent(u)}`;
 }
