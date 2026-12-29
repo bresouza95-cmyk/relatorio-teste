@@ -554,7 +554,17 @@ const OfflineQR = (() => {
       grid[6][i] = val; reserved[6][i] = true;
       grid[i][6] = val; reserved[i][6] = true;
     }
-    grid[24][8] = 1; reserved[24][8] = true;
+    // Bit escuro obrigatório (Versão 4: linha 25, coluna 8)
+    grid[25][8] = 1; reserved[25][8] = true;
+
+    // Padrão de alinhamento obrigatório da Versão 4 (centro em 26, 26 -> canto em 24, 24)
+    for (let r = -2; r <= 2; r++) {
+      for (let c = -2; c <= 2; c++) {
+        const on = Math.max(Math.abs(r), Math.abs(c)) !== 1;
+        grid[26 + r][26 + c] = on ? 1 : 0;
+        reserved[26 + r][26 + c] = true;
+      }
+    }
     for (let i = 0; i < 9; i++) { reserved[8][i] = true; reserved[i][8] = true; }
     for (let i = 0; i < 8; i++) { reserved[8][size - 1 - i] = true; reserved[size - 1 - i][8] = true; }
     const stream = [];
