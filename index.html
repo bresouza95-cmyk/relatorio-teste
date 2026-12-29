@@ -959,8 +959,8 @@ function renderAllQRCodes(root = document) {
 function qrDataUrlForWord(coords) {
   const u = parseCoordsMaps(coords);
   if (!u) return "";
-  if (dataUrl) return dataUrl;
   return `https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=12&ecc=M&data=${encodeURIComponent(u)}`;
+}
 }
 
 function addSecao() {
