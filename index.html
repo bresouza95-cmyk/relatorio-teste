@@ -961,7 +961,6 @@ function qrDataUrlForWord(coords) {
   if (!u) return "";
   return `https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=12&ecc=M&data=${encodeURIComponent(u)}`;
 }
-}
 
 function addSecao() {
   secoes.push({ textoHtml: "", quebraAntes: true, quebraDepois: false, somenteTexto: false, forcarLadoALado: false, fotos: [{ src: "", legenda: "", coords: "", quebraAntes: false, quebraDepois: false }] });
