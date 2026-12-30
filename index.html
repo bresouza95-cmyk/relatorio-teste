@@ -1314,8 +1314,9 @@ function renderPreview() {
   if (document.getElementById("quebraAuto")?.checked) {
     aplicarQuebraAutomatica(container);
   }
-  ajustarEscalaFolhasMobile();
-}
+ renderAllQRCodes(container);
+ajustarEscalaFolhasMobile();
+ }
 
 function aplicarQuebraAutomatica(container) {
   let guarda = 0;
